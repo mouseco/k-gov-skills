@@ -24,6 +24,10 @@ def inspect(path):
         state=q['status']; ids=q['evidence']; title=q['question'].strip()
         if not title or state not in ('open','partial','answered') or not isinstance(ids,list) or not set(ids)<=refs.keys() or (state!='open' and not ids):
             raise ValueError('invalid question or evidence: '+title)
+        if 'discovered_from' in q or 'why' in q:
+            origin=q.get('discovered_from')
+            if not isinstance(origin,list) or not origin or not set(origin)<=refs.keys() or not q.get('why','').strip():
+                raise ValueError('new question needs a verified lead and rationale: '+title)
         if state!='answered':
             if not (q.get('next','').strip() or q.get('stop_reason','').strip()): raise ValueError('missing follow-up or stop reason: '+title)
             gaps.append(q)

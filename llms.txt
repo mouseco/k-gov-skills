@@ -25,7 +25,7 @@ Install all skills globally:
 ## Skills
 
 - alio: inspect institution-level ALIO public disclosures
-- deep-research-pro: build source-grounded policy and institutional research briefs
+- deep-research-pro: explore a field or issue, follow emerging questions through primary sources, or compare options for a decision
 - g2b-bid-search: search Korean public procurement notices
 - gov-meeting-minutes: turn transcripts into official-style meeting minutes and detailed records
 - hwpx-mouseco: create and validate Korean public-report HWPX documents
