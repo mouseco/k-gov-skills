@@ -4,6 +4,8 @@
 
 [조사 경로·근거 확인·종료 기준](../../skills/deep-research-pro/SKILL.md) · [원장 예시](../../skills/deep-research-pro/references/evidence-format.md)
 
+[실전 비교: HTTP/3의 대기 문제를 추적한 조사](deep-research-field-trial.md)
+
 ### 참고한 공개 구현
 
 - [Weizhena의 예비 조사와 대상·항목 확장](https://github.com/Weizhena/Deep-Research-skills/tree/6ce38f60e3f8b22502c29873f96503a4e0c5addb/skills/research-en): 먼저 분야를 훑고 조사 대상과 비교할 항목을 갱신하는 방식을 참고했다.

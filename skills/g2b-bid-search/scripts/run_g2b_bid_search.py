@@ -13,7 +13,7 @@ import urllib.request
 from typing import Any
 
 
-BASE_URL = "http://apis.data.go.kr/1230000/ad/BidPublicInfoService"
+BASE_URL = "https://apis.data.go.kr/1230000/ad/BidPublicInfoService"
 ENV_NAME = "NARAJANGTEO_SERVICE_KEY"
 OPS = {
     "service": ("getBidPblancListInfoServc", "용역"),
@@ -167,28 +167,51 @@ def search(args: argparse.Namespace) -> dict[str, Any]:
     calls: list[str] = []
     totals: dict[str, Any] = {}
 
+    if min(args.page, args.max_pages, args.per_page) < 1 or args.limit < 0:
+        raise G2BError('invalid page, page size, page budget or display limit')
+    coverage = {}
     for kind_key in kind_keys:
         op, label = OPS[kind_key]
-        url = build_url(op, key, args.page, args.per_page, start, end)
-        calls.append(redact_url(url, key))
-        if args.dry_run:
-            continue
-        payload = request_json(url, timeout=args.timeout)
-        response = payload.get("response") or {}
-        header = response.get("header") or {}
-        if str(header.get("resultCode")) != "00":
-            raise G2BError(f"{kind_key} API error: {header}")
-        body = response.get("body") or {}
-        totals[kind_key] = body.get("totalCount")
-        items = body.get("items") or []
-        if isinstance(items, dict):
-            items = [items]
-        for row in items:
-            normalized = normalize_row(row, kind_key, label)
-            if match_query(normalized, args.query):
-                all_results.append(normalized)
+        seen = set()
+        pages = 0
+        previous_total = None
+        stable = True
+        complete = False
+        for page in range(args.page, args.page + args.max_pages):
+            url = build_url(op, key, page, args.per_page, start, end)
+            calls.append(redact_url(url, key))
+            if args.dry_run:
+                break
+            payload = request_json(url, timeout=args.timeout)
+            response = payload.get("response") or {}
+            header = response.get("header") or {}
+            if str(header.get("resultCode")) != "00":
+                raise G2BError(f"{kind_key} API error: {header}")
+            body = response.get("body") or {}
+            totals[kind_key] = body.get("totalCount")
+            items = body.get("items") or []
+            if isinstance(items, dict):
+                items = [items]
+            pages += 1
+            raw_total = body.get('totalCount')
+            total = int(str(raw_total)) if str(raw_total).isdigit() else None
+            stable = stable and (pages == 1 or total == previous_total)
+            previous_total = total
+            before = len(seen)
+            for row in items:
+                identity = (row.get('bidNtceNo'), row.get('bidNtceOrd')) if row.get('bidNtceNo') else json.dumps(row,sort_keys=True)
+                if identity in seen: continue
+                seen.add(identity)
+                normalized = normalize_row(row, kind_key, label)
+                if match_query(normalized, args.query): all_results.append(normalized)
+            if total is not None and len(seen) >= total:
+                complete = stable and args.page == 1 and len(seen) == total
+                break
+            if len(seen) == before or not items: break
+        coverage[kind_key] = {'start_page':args.page,'pages':pages,'scanned':len(seen),'complete':complete}
 
     all_results.sort(key=lambda item: item.get("bid_close") or item.get("posted_at") or "")
+    matched = len(all_results)
     if args.limit:
         all_results = all_results[: args.limit]
     return {
@@ -196,6 +219,8 @@ def search(args: argparse.Namespace) -> dict[str, Any]:
         "kind": args.kind,
         "query": args.query,
         "total_counts": totals,
+        "coverage": coverage, "complete": all(c['complete'] for c in coverage.values()),
+        "scanned": sum(c['scanned'] for c in coverage.values()), "matched": matched, "displayed": len(all_results),
         "results": all_results,
         "request_urls": calls,
         "dry_run": bool(args.dry_run),
@@ -208,7 +233,8 @@ def as_text(result: dict[str, Any]) -> str:
     lines = [
         f"조회기간: {result['period']['from']} ~ {result['period']['to']}",
         f"검색어: {result['query'] or '-'} / 유형: {result['kind']}",
-        f"결과: {len(result['results'])}건",
+        ('전체 조회' if result['complete'] else '일부 조회') + f" · 확인 {result['scanned']}건 / 일치 {result['matched']}건 / 표시 {result['displayed']}건",
+        *(['일부 조회 범위에서 미발견'] if not result['complete'] and not result['matched'] else []),
     ]
     for idx, item in enumerate(result["results"], start=1):
         att = item.get("attachments") or []
@@ -243,6 +269,7 @@ def build_parser() -> argparse.ArgumentParser:
     search_parser.add_argument("--from-date", help="YYYY-MM-DD")
     search_parser.add_argument("--to-date", help="YYYY-MM-DD")
     search_parser.add_argument("--page", type=int, default=1)
+    search_parser.add_argument("--max-pages", type=int, default=10, help="page budget per kind")
     search_parser.add_argument("--per-page", type=int, default=100)
     search_parser.add_argument("--limit", type=int, default=10)
     search_parser.add_argument("--service-key", help="override service key; prefer NARAJANGTEO_SERVICE_KEY env")

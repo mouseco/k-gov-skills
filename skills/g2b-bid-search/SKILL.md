@@ -41,6 +41,8 @@ metadata:
 4. 키워드는 API 조회 후 공고명, 수요기관, 공고기관, 분류명에서 한 번 더 필터링한다.
 5. 결과에는 상세 URL과 첨부 규격서 URL을 함께 둔다.
 
+유형별 기본 10페이지까지 순회한다. `--page`는 시작 페이지, `--max-pages`는 유형별 조회 한도, `--limit`는 화면에 표시할 개수다. `complete=false`면 전체 기간에 공고가 없다고 쓰지 않는다. `coverage`에서 유형별 시작 페이지·조회 페이지 수·확인 건수를 확인한다. 기관별 과거 검색에는 기관명 조건과 월별 기간을 사용하고, 공고번호를 알면 `inqryDiv=2`로 원공고와 차수를 대조한다. 공고 예산과 최종 계약금액은 구분한다.
+
 ## Examples
 
     python -X utf8 skills\\g2b-bid-search\\scripts\\run_g2b_bid_search.py search --query "인공지능" --text

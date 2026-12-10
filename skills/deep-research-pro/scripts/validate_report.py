@@ -51,8 +51,11 @@ def main() -> int:
     source_count=min(len(urls), len(cited_urls))
     single_source_flag = any(k in text for k in ['단일 출처','추가 확인 필요','한계'])
     pdf_evidence=any(refs[r].get('type')=='pdf' and re.search(r'(?:p\.|쪽|page)\s*\d|\d+\s*쪽',refs[r]['locator'],re.I) for r in cited if r in refs)
-    sections = (['작동 원리', '남은 질문'] if args.mode == 'explore' else ['공통으로 확인된 점', '결정 포인트'])
-    analysis_depth = all(k in text for k in [*sections, '엇갈리거나 조심할 점'])
+    if args.mode == 'explore':
+        analysis_depth = (any(q.get('role')=='explanation' and q['evidence'] and set(q['evidence'])<=cited for q in questions)
+                          and any(q.get('role')=='qualification' and ((q['evidence'] and set(q['evidence'])<=cited) or (q.get('stop_reason') and q['stop_reason'] in text)) for q in questions))
+    else:
+        analysis_depth = all(k in text for k in ['공통으로 확인된 점','결정 포인트','엇갈리거나 조심할 점'])
 
     ok = not missing and source_count >= args.min_sources and single_source_flag
     ok = ok and bool(cited) and cited <= refs.keys() and needed <= cited and all(q.get('stop_reason','').strip() for q in gaps)
