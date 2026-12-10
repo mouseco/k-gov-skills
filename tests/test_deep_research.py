@@ -24,7 +24,9 @@ class EvidenceTests(unittest.TestCase):
     def test_unresolved(self):
         self.q.append(dict(question='운영?',status='open',next='회의록',evidence=[])); self.assertNotEqual(self.check().returncode,0); self.assertEqual(json.loads(self.check('--gaps',str(self.d/'ledger.json')).stdout)[0]['next'],'회의록')
     def test_explore_without_decision(self):
-        self.report.write_text(self.report.read_text(encoding='utf8')+'\n작동 원리\n엇갈리거나 조심할 점\n남은 질문',encoding='utf8')
+        self.q[0]['role']='explanation'
+        self.q.append(dict(question='예외는?',role='qualification',status='open',evidence=[],stop_reason='기록 비공개'))
+        self.report.write_text(self.report.read_text(encoding='utf8')+'\n도입과 변화 [S1]. 기록 비공개',encoding='utf8')
         self.assertEqual(self.check('--require-analysis-depth').returncode,0)
         self.assertNotEqual(self.check('--mode','decision','--require-analysis-depth').returncode,0)
     def test_pivot(self):
