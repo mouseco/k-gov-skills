@@ -105,6 +105,10 @@ DART에서 `회사명 → corp_code → 공시/항목 → 상세내용`으로 �
 - 감사·유출 관련 표현은 실제 확인된 사실과 위험·우려 표현을 구분했는가
 - 추정한 내용은 `추정` 또는 `확인 필요`로 표시했는가
 
+## 한국장학재단 내부규정
+
+전체 목록은 [규정 인덱스](references/kosaf-index.md), 주요 조항은 [빠른 경로](references/kosaf-fast-paths.md), 계약 분야는 [계약 확인 기준](references/kosaf-contract-security-advance.md)을 참고한다. 인덱스는 조회 당시 스냅샷이다. `python3 scripts/kosaf_rule_lookup.py detail <seq>`로 현재 상세와 최신 첨부를 확인한다.
+
 ## 상세 기준
 
 ALIO 메뉴 구조, 기관별 공시 확인 절차, 자주 쓰는 항목은 `references/disclosure-guide.md`를 읽는다.
