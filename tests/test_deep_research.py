@@ -23,3 +23,12 @@ class EvidenceTests(unittest.TestCase):
     def test_wrong_quote(self): self.src['quote']='없는 내용';self.assertNotEqual(self.check().returncode,0)
     def test_unresolved(self):
         self.q.append(dict(question='운영?',status='open',next='회의록',evidence=[])); self.assertNotEqual(self.check().returncode,0); self.assertEqual(json.loads(self.check('--gaps',str(self.d/'ledger.json')).stdout)[0]['next'],'회의록')
+    def test_explore_without_decision(self):
+        self.report.write_text(self.report.read_text(encoding='utf8')+'\n작동 원리\n엇갈리거나 조심할 점\n남은 질문',encoding='utf8')
+        self.assertEqual(self.check('--require-analysis-depth').returncode,0)
+        self.assertNotEqual(self.check('--mode','decision','--require-analysis-depth').returncode,0)
+    def test_pivot(self):
+        q=dict(question='다른 조건에서도?',status='open',next='독립 측정 확인',evidence=[],discovered_from=['S1'],why='측정 조건 차이')
+        self.q.append(q); args=['--gaps',str(self.d/'ledger.json')]
+        self.assertEqual(json.loads(self.check(*args).stdout)[0],q)
+        q['discovered_from']=['S9'];self.assertNotEqual(self.check(*args).returncode,0)
