@@ -41,7 +41,8 @@ def extract_with_pypdf(path: Path, pages_spec: str | None) -> tuple[str, int]:
     pages = parse_pages(pages_spec, len(reader.pages))
     chunks = []
     for i in pages:
-        chunks.append(f"\n\n--- page {i+1} ---\n" + (reader.pages[i].extract_text() or ""))
+        body = (reader.pages[i].extract_text() or "").strip()
+        if body: chunks.append(f"\n\n--- page {i+1} ---\n" + body)
     return clean("".join(chunks)), len(reader.pages)
 
 
@@ -51,7 +52,8 @@ def extract_with_pdfplumber(path: Path, pages_spec: str | None) -> tuple[str, in
         pages = parse_pages(pages_spec, len(pdf.pages))
         chunks = []
         for i in pages:
-            chunks.append(f"\n\n--- page {i+1} ---\n" + (pdf.pages[i].extract_text() or ""))
+            body = (pdf.pages[i].extract_text() or "").strip()
+            if body: chunks.append(f"\n\n--- page {i+1} ---\n" + body)
         return clean("".join(chunks)), len(pdf.pages)
 
 
