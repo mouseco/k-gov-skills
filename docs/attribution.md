@@ -40,6 +40,14 @@
 
 원 `hipass-receipt`의 MIT 라이선스와 출처를 존중한다. 이 저장소의 문서는 공공기관 정산 업무에 맞춘 적응본이며, 원 구현의 권리는 원 출처에 있다.
 
+## html-deck
+
+- 성격: mouseco 원저작 스킬. 개인 업무용 원본에서 기관 내부 예시 HTML·외부 무료 템플릿 원본·내부 경로를 빼고 공개용으로 정리
+- 포함한 제3자 코드: `assets/lib/three-lite.js` — three.js r186 일부 클래스 묶음(MIT, Copyright 2010-2026 Three.js Authors). 파일 맨 위 라이선스 주석 유지
+- 빌드 결과물에 들어가는 글꼴: Pretendard(SIL Open Font License 1.1, Copyright (c) 2021 Kil Hyung-jin). 저장소에는 글꼴 파일을 넣지 않고, 사용자 PC에 설치된 글꼴을 빌드 시 서브셋하며 OFL 고지 주석을 붙인다
+- 외부 참고 자료(`references/external-sources.md`)는 링크와 아이디어만 적고 원문 프롬프트·코드를 옮기지 않았다
+- Chart.js는 포함하지 않는다. 필요하면 사용자가 공식 배포본(MIT)을 받아 쓴다
+
 ## read-hwp
 
 - 성격: `NomaDamas/k-skill` 원본을 공공기관 문서 검토 흐름에 필요해 가져와 일부만 가공한 파생·적응본

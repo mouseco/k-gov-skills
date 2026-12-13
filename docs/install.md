@@ -20,7 +20,7 @@ npx skills add mouseco/k-gov-skills \
   --skill hwpx-mouseco \
   -g
 
-# 13개 스킬 전체 설치
+# 14개 스킬 전체 설치
 npx skills add mouseco/k-gov-skills --all -g
 ```
 

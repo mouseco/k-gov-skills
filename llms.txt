@@ -28,6 +28,7 @@ Install all skills globally:
 - deep-research-pro: explore a field or issue, follow emerging questions through primary sources, or compare options for a decision
 - g2b-bid-search: search Korean public procurement notices
 - gov-meeting-minutes: turn transcripts into official-style meeting minutes and detailed records
+- html-deck: build and verify single-file offline HTML presentation decks (institution briefings, lecture decks, motion slides)
 - hwpx-mouseco: create and validate Korean public-report HWPX documents
 - korean-law-search: search Korean laws and legal sources
 - kosis-stats: query official Korean statistics from KOSIS

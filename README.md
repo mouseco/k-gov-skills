@@ -2,11 +2,11 @@
 
 [![Validate skills](https://github.com/mouseco/k-gov-skills/actions/workflows/validate.yml/badge.svg)](https://github.com/mouseco/k-gov-skills/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-13-1f6feb)](skills)
+[![Agent Skills](https://img.shields.io/badge/Agent%20Skills-14-1f6feb)](skills)
 
 ![k-gov-skills 소개 배너](docs/assets/k-gov-skills-banner.png)
 
-**한국 공무원·공공기관 실무자를 위한 13개 공개 AI 업무 스킬**입니다.
+**한국 공무원·공공기관 실무자를 위한 14개 공개 AI 업무 스킬**입니다.
 
 보고서 초안, 공식 근거조사, 회의록 PDF, HWPX 양식 작성, 출장 증빙 정리처럼 공공 실무에서 반복되는 일을 AI 에이전트가 안전한 절차와 검증 기준에 따라 처리하도록 만듭니다.
 
@@ -14,7 +14,7 @@
 
 - [설치 가이드](docs/install.md)
 - [에이전트용 요약](llms.txt)
-- [13개 스킬 한눈에 보기](#어떤-걸-할-수-있나)
+- [14개 스킬 한눈에 보기](#어떤-걸-할-수-있나)
 - [공개자료·시크릿 기준](docs/security-and-secrets.md)
 - [외부·파생 스킬 출처](docs/attribution.md)
 
@@ -46,7 +46,9 @@
 | 회의록 PDF 작성 | `gov-meeting-minutes` | 회의 메모·ClovaNote 전사를 1쪽 회의록과 상세 발언록이 포함된 공문서형 PDF로 정리 | 회의 메모/전사 필요 | [회의록 PDF 작성 가이드](docs/features/gov-meeting-minutes.md) |
 | 교통비 증빙 수집 | `transport-receipt-collector` | 출장·여비 정산용 하이패스·SRT·KTX/Korail 영수증을 PDF/PNG/JSON 산출물로 정리 | provider별 로컬 계정 정보 필요. KTX/Korail은 `ktx-booking` 스킬 설치 후 기본 `korail_receipt_connector.py` 사용 | [교통비 증빙 수집 가이드](docs/features/transport-receipt-collector.md) |
 | 출장증빙 HWP 작성 | `trip-expense-hwp` | 출장비 정산서 HWP와 교통 영수증 PNG/PDF를 검증 가능한 ZIP 패키지로 정리 | **`transport-receipt-collector` 설치 필수**. 출장 정보와 영수증 파일 필요 | [출장증빙 HWP 작성 가이드](docs/features/trip-expense-hwp.md) |
-| ALIO 기관별 공시 상세 확인 | `alio` | ALIO 기관별 공시에서 공공기관별 일반현황·임직원·임원·재무·주요사업 등 상세 공시를 확인해 근거 메모로 정리 | 불필요 | [ALIO 기관별 공시 상세 확인 가이드](docs/features/alio.md) |
+| HTML 발표자료 제작 | `html-deck` | 인터넷 없이 열리는 한 파일 HTML 발표자료(기관 발표·강의 덱·모션 장표·편집 모드)를 만들고 해상도별 화면을 검증 | 원고·자료 필요. Python·Playwright | [HTML 발표자료 제작 가이드](docs/features/html-deck.md) |
+| ALIO 기관별 공시 상세 확인 | `alio` | ALIO 기관별 공시에서 공공기관별 일반현황·임직원·임원·재무·주요사업 등 상세 공시를 확인해 근거 메모로 정리 | 불필요 | [HTML 발표자료 제작 가이드](docs/features/html-deck.md) | 오프라인 한 파일 HTML 발표·강의 덱 제작과 화면 검증 |
+| [ALIO 기관별 공시 상세 확인 가이드](docs/features/alio.md) |
 | HWP/HWPX 문서 읽기·변환 | `read-hwp` | HWP/HWPX/HWPML 문서를 Markdown/JSON으로 변환해 ALIO 내부규정·공시 첨부문서를 읽고 조항을 확인 | 문서 파일 필요 | [HWP/HWPX 문서 읽기·변환 가이드](docs/features/read-hwp.md) |
 | 한국 법령 검색 | `korean-law-search` | 국가법령정보센터/법제처 API 계열과 korean-law-mcp로 법령·조문·판례·해석례·자치법규를 확인 | 필요 시 법제처 API key | [한국 법령 검색 가이드](docs/features/korean-law-search.md) |
 | KOSIS 공식 통계 조회 | `kosis-stats` | KOSIS Open API로 공식 통계표를 검색·조회하고 공공기관용 지표 프리셋으로 정책·사업 근거 수치를 정리 | proxy 또는 KOSIS API key | [KOSIS 공식 통계 조회 가이드](docs/features/kosis-stats.md) |
@@ -65,7 +67,7 @@ npx skills add mouseco/k-gov-skills --list
 # 보고서 작성 스킬 하나 설치
 npx skills add mouseco/k-gov-skills --skill official-report-skillset -g
 
-# 13개 스킬 전체 설치
+# 14개 스킬 전체 설치
 npx skills add mouseco/k-gov-skills --all -g
 ```
 
@@ -95,6 +97,7 @@ npx skills add mouseco/k-gov-skills --all -g
 | [회의록 PDF 작성 가이드](docs/features/gov-meeting-minutes.md) | 회의록 요약본과 상세 발언록 생성 |
 | [교통비 증빙 수집 가이드](docs/features/transport-receipt-collector.md) | 하이패스·SRT·KTX/Korail 영수증 PDF/PNG/JSON 저장 |
 | [출장증빙 HWP 작성 가이드](docs/features/trip-expense-hwp.md) | 출장비 정산서 HWP와 교통 영수증 패키징 |
+| [HTML 발표자료 제작 가이드](docs/features/html-deck.md) | 오프라인 한 파일 HTML 발표·강의 덱 제작과 화면 검증 |
 | [ALIO 기관별 공시 상세 확인 가이드](docs/features/alio.md) | 공공기관별 경영공시 상세내용 확인 |
 | [HWP/HWPX 문서 읽기·변환 가이드](docs/features/read-hwp.md) | HWP/HWPX/HWPML 문서 변환과 조항 확인 |
 | [한국 법령 검색 가이드](docs/features/korean-law-search.md) | 법령·조문·판례·해석례·자치법규 조회 |
@@ -105,7 +108,7 @@ npx skills add mouseco/k-gov-skills --all -g
 
 ## 포함된 기능
 
-현재 `skills/` 폴더와 README 기준 스킬 목록은 13개로 일치합니다.
+현재 `skills/` 폴더와 README 기준 스킬 목록은 14개로 일치합니다.
 
 - [공공 보고서 작성](docs/features/official-report-skillset.md)
 - [분야·이슈 심층조사](docs/features/deep-research-pro.md)
@@ -113,6 +116,7 @@ npx skills add mouseco/k-gov-skills --all -g
 - [회의록 PDF 작성](docs/features/gov-meeting-minutes.md)
 - [교통비 증빙 수집](docs/features/transport-receipt-collector.md)
 - [출장증빙 HWP 작성](docs/features/trip-expense-hwp.md) - `transport-receipt-collector` 설치 필수
+- [HTML 발표자료 제작](docs/features/html-deck.md)
 - [ALIO 기관별 공시 상세 확인](docs/features/alio.md)
 - [HWP/HWPX 문서 읽기·변환](docs/features/read-hwp.md)
 - [한국 법령 검색](docs/features/korean-law-search.md)
@@ -139,6 +143,7 @@ skills/
   gov-meeting-minutes/       회의록 PDF 생성 규칙과 렌더링 스크립트
   transport-receipt-collector/ 교통비 영수증 수집 스크립트
   trip-expense-hwp/       출장비 정산서 HWP와 영수증 패키징 기준
+  html-deck/               오프라인 한 파일 HTML 발표자료 빌드·검증
   alio/                    ALIO 기관별 공시 상세내용 확인 기준
   read-hwp/                HWP/HWPX/HWPML 문서 읽기·변환 기준
   korean-law-search/       한국 법령·조문·판례·해석례 조회 기준

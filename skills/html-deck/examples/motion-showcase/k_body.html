@@ -1,0 +1,171 @@
+<div id="viewport"><div id="stage">
+<div id="glow"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="12" fill="#1677C5"/><path d="M12 33l12-8 12 8" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 23l12-8 12 8" fill="none" stroke="#9FD0F3" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="10" r="3" fill="#fff"/></symbol>
+    <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V9M16 16v-6M20 7l-5 3-4-3-5 4"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></symbol>
+  </defs>
+</svg>
+
+<!-- ===================== 01 표지 · three.js 파티클 물결 ===================== -->
+<section class="slide dark s-cover" data-footdark data-title="표지" data-src="기법: three.js 셰이더 포인트 1만 4천 개" data-fx="cover">
+  <div class="fx" id="fx-cover"></div>
+  <div class="shade"></div>
+  <div class="txt">
+    <div class="logo rv" style="--d:100ms"><svg><use href="#logo"/></svg><div>MOTION LAB<small>모션 그래픽 쇼케이스</small></div></div>
+    <div class="typer" data-type="발표를 더 오래 기억되게" data-swap="또렷하게|생생하게|오래 기억되게" data-delay="400"></div>
+    <h1 class="split" style="--b:900ms">움직임으로 <em>설득하는 발표</em></h1>
+    <p class="sub rv" style="--d:1500ms">3D·셰이더·파티클·유체까지, 브라우저 하나로 구현한 열 가지 모션 그래픽</p>
+    <div class="chips rv" style="--d:1800ms"><span class="chip">three.js 3D</span><span class="chip">GLSL 셰이더</span><span class="chip">Canvas 파티클</span><span class="chip">SVG 경로 애니메이션</span></div>
+  </div>
+  <div class="gl-card rv-r" style="--d:2000ms"><b>HOW TO</b><p>마우스를 움직이면 물결이 따라 기울어집니다. ← → 키, 하단 버튼, 좌우 스와이프로 넘깁니다.</p></div>
+</section>
+
+<!-- ===================== 02 목차 ===================== -->
+<section class="slide s-toc white" data-title="목차" data-src="클릭하면 해당 장으로 이동">
+  <div class="side rv-clip">
+    <h2>CON<br>TENTS<em>.</em></h2>
+    <p>기관 발표 틀은 그대로 두고, 장마다 다른 모션 그래픽을 하나씩 얹었습니다.</p>
+    <i class="ring"></i><i class="ring ring2"></i>
+  </div>
+  <div class="list" id="toc"></div>
+  <div class="deco tri-br"></div><div class="deco tri-br2"></div>
+</section>
+
+<!-- ===================== 03 지구본 ===================== -->
+<section class="slide dark s-globe" data-footdark data-title="데이터 지구본" data-src="기법: three.js 점 구체 + 베지어 곡선 빛" data-fx="globe">
+  <div class="chrome"><div class="chap"><b>03</b>3D DATA GLOBE<span>연결</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">데이터가 <em>지구를 돈다</em></h2><p class="rv" style="--d:500ms">점 6천 개로 만든 구체 위로 빛이 곡선을 따라 달립니다</p></div>
+  <div class="fx" id="fx-globe"></div>
+  <div class="left">
+    <div class="notes">
+      <div class="n card rv-l" style="--d:700ms"><span class="ico"><svg><use href="#i-web"/></svg></span><div><h4>피보나치 구 분포</h4><p>점을 고르게 흩뿌려 지구본의 표면을 만듭니다.</p></div></div>
+      <div class="n card rv-l" style="--d:850ms"><span class="ico"><svg><use href="#i-loop"/></svg></span><div><h4>빛이 달리는 곡선</h4><p>두 지점을 잇는 곡선 위로 빛의 머리와 꼬리가 이동합니다.</p></div></div>
+      <div class="n card rv-l" style="--d:1000ms"><span class="ico"><svg><use href="#i-target"/></svg></span><div><h4>드래그로 회전</h4><p>마우스를 끌거나 손가락으로 밀어 돌려 보세요.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 04 셰이더 ===================== -->
+<section class="slide dark s-shader" data-footdark data-title="셰이더 유체" data-src="기법: GLSL 도메인 워핑 프래그먼트 셰이더" data-fx="shader">
+  <div class="fx" id="fx-shader"></div>
+  <div class="chrome"><div class="chap"><b>04</b>GLSL SHADER<span>유체 그라데이션</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">수식 한 줄이 <em>흐르는 빛</em>이 된다</h2><p class="rv" style="--d:500ms">픽셀마다 노이즈를 두 번 겹쳐 비틀면 비단처럼 흐르는 면이 생깁니다</p></div>
+  <div class="gl-card rv" style="--d:900ms"><b>DOMAIN WARPING</b><p>마우스 쪽으로 흐름이 끌려갑니다. 배경 영상 없이 실시간으로 계산합니다.</p>
+    <div class="code">color = palette( fbm( p + <i>fbm( p + t )</i> ) )</div></div>
+</section>
+
+<!-- ===================== 05 잉크 유체 ===================== -->
+<section class="slide dark s-ink" data-footdark data-title="잉크 유체" data-src="기법: Canvas 컬 노이즈 파티클 4천 개" data-fx="ink">
+  <div class="fx" id="fx-ink"><canvas width="1600" height="900"></canvas></div>
+  <div class="chrome"><div class="chap"><b>05</b>CURL NOISE INK<span>잉크 유체</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">물속에 번지는 <em>잉크</em></h2><p class="rv" style="--d:500ms">소용돌이 장(컬 노이즈)을 따라 입자가 흐르며 잔상을 남깁니다</p></div>
+  <span class="hint rv" style="--d:800ms"><i></i>마우스로 휘저으면 잉크가 밀려납니다</span>
+  <div class="gl-card rv-r" style="--d:900ms"><b>CURL NOISE</b><p>소용돌이만 있고 빨려 들어가거나 뿜어 나오는 곳이 없어서, 진짜 유체처럼 보입니다.</p></div>
+</section>
+
+<!-- ===================== 06 물방울 ===================== -->
+<section class="slide dark s-drops" data-footdark data-title="물방울 렌즈" data-src="기법: Canvas 굴절 렌더링" data-fx="drops">
+  <div class="fx" id="fx-drops"><canvas width="1600" height="900"></canvas></div>
+  <div class="chrome"><div class="chap"><b>06</b>WATER DROPLETS<span>사실적 질감</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">창문에 맺힌 <em>물방울</em></h2><p class="rv" style="--d:500ms">물방울마다 뒤 풍경을 뒤집어 비추고, 흘러내린 자리는 김이 닦입니다</p></div>
+  <span class="hint rv" style="--d:800ms"><i></i>마우스를 움직이면 물방울이 맺힙니다</span>
+  <div class="gl-card rv-r" style="--d:900ms"><b>REFRACTION</b><p>굴절된 풍경, 가장자리 그림자, 반사광 세 겹으로 물방울 하나를 그립니다.</p></div>
+</section>
+
+<!-- ===================== 07 3D 막대 ===================== -->
+<section class="slide white s-bars" data-title="3D 막대 차트" data-src="기법: three.js 메시 + 레이캐스팅 (예시 데이터)" data-fx="bars">
+  <div class="chrome"><div class="chap"><b>07</b>3D BAR CITY<span>데이터 시각화</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">숫자가 <em>도시처럼</em> 솟아오른다</h2><p class="rv" style="--d:500ms">막대에 마우스를 올리면 값이 나타납니다</p></div>
+  <div class="fx" id="fx-bars"></div>
+  <div class="tip3d" id="tip3d"></div>
+  <span class="chip ex rv" style="--d:600ms">예시 데이터</span>
+  <div class="left">
+    <div class="legend rv-l" style="--d:700ms" id="barsLegend"></div>
+    <div class="seg rv" style="--d:900ms" id="barsView"><button type="button" class="on" data-v="0">회전</button><button type="button" data-v="1">정면</button><button type="button" data-v="2">위에서</button></div>
+  </div>
+  <div class="deco dots" style="left:80px;bottom:110px"></div>
+</section>
+
+<!-- ===================== 08 입자 문장 ===================== -->
+<section class="slide dark s-words" data-footdark data-title="입자 메시지" data-src="기법: Canvas 글자 샘플링 + 스프링 물리" data-fx="words">
+  <div class="fx" id="fx-words"><canvas width="1600" height="900"></canvas></div>
+  <div class="chrome"><div class="chap"><b>08</b>PARTICLE TYPE<span>메시지</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">흩어진 점이 모여 <em>메시지</em>가 된다</h2><p class="rv" style="--d:500ms">마우스를 대면 흩어졌다가 다시 모입니다</p></div>
+  <div class="ctrl rv" style="--d:800ms"><div class="seg" id="wordSeg"><button type="button" class="on" data-w="0">꿈</button><button type="button" data-w="1">성장</button><button type="button" data-w="2">미래</button><button type="button" data-w="3">함께</button></div></div>
+</section>
+
+<!-- ===================== 09 워프 ===================== -->
+<section class="slide dark s-warp" data-footdark data-title="빛의 터널" data-src="기법: three.js 원통 파티클 + 빛줄기 (예시 일정)" data-fx="warp">
+  <div class="fx" id="fx-warp"></div>
+  <div class="chrome"><div class="chap"><b>09</b>LIGHT TUNNEL<span>로드맵</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">미래로 달리는 <em>빛의 터널</em></h2><p class="rv" style="--d:500ms">로드맵 장에 쓰면 앞으로 나아가는 느낌을 줍니다. 마우스로 시선을 돌려 보세요</p></div>
+  <div class="road">
+    <div class="card rv" style="--d:900ms"><span class="lbl">STEP 01 · 예시</span><h4>기반 다지기</h4><p>데이터와 시스템을 정리하고 기준을 세웁니다.</p></div>
+    <div class="card rv" style="--d:1200ms"><span class="lbl">STEP 02 · 예시</span><h4>넓게 확산</h4><p>검증된 서비스를 더 많은 사람에게 엽니다.</p></div>
+    <div class="card rv" style="--d:1500ms"><span class="lbl">STEP 03 · 예시</span><h4>함께 완성</h4><p>성과를 나누고 다음 단계를 설계합니다.</p></div>
+  </div>
+</section>
+
+<!-- ===================== 10 모핑 ===================== -->
+<section class="slide dark s-morph" data-footdark data-title="형태 모핑" data-src="기법: three.js 포인트 9천 개 형태 보간" data-fx="morph">
+  <div class="chrome"><div class="chap"><b>10</b>SHAPE MORPH<span>변신</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="title"><h2 class="split">하나의 입자, <em>다섯 가지 모양</em></h2><p class="rv" style="--d:500ms">같은 점들이 자리만 바꿔 다른 형태가 됩니다. 3.5초마다 저절로 바뀝니다</p></div>
+  <div class="fx" id="fx-morph"></div>
+  <div class="left">
+    <div class="notes">
+      <div class="n card rv-l" style="--d:700ms"><span class="ico"><svg><use href="#i-loop"/></svg></span><div><h4>같은 점, 다른 자리</h4><p>점마다 목표 좌표를 정해 두고 부드럽게 옮겨 갑니다.</p></div></div>
+    </div>
+    <div class="seg rv" style="--d:900ms" id="morphSeg"><button type="button" class="on" data-m="0">구</button><button type="button" data-m="1">큐브</button><button type="button" data-m="2">매듭</button><button type="button" data-m="3">나선</button><button type="button" data-m="4">물결</button></div>
+  </div>
+</section>
+
+<!-- ===================== 11 맺음말 ===================== -->
+<section class="slide dark s-end" data-footdark data-title="맺음말" data-src="기법: CSS 오로라 · 원근 격자 · SVG 경로 빛" data-fx="end">
+  <div class="aur"><i></i><i></i><i></i></div>
+  <div class="grid"></div>
+  <svg class="path" viewBox="0 0 1600 900" aria-hidden="true">
+    <defs>
+      <linearGradient id="pg" x1="0" x2="1"><stop offset="0" stop-color="#9FD0F3" stop-opacity="0"/><stop offset=".3" stop-color="#9FD0F3"/><stop offset="1" stop-color="#2DC0E8"/></linearGradient>
+      <filter id="pgl"><feGaussianBlur stdDeviation="6"/></filter>
+    </defs>
+    <g transform="translate(1260 330)" opacity=".7">
+      <ellipse rx="250" ry="90" fill="none" stroke="#9FD0F3" stroke-opacity=".35" stroke-dasharray="4 10"><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="30s" repeatCount="indefinite"/></ellipse>
+      <ellipse rx="190" ry="190" fill="none" stroke="#4BA3E3" stroke-opacity=".3"><animateTransform attributeName="transform" type="rotate" from="360" to="0" dur="44s" repeatCount="indefinite"/></ellipse>
+      <circle r="4" fill="#fff"><animateMotion dur="7s" repeatCount="indefinite" path="M250 0 A250 90 0 1 1 -250 0 A250 90 0 1 1 250 0"/></circle>
+    </g>
+    <path id="life" d="M80 820 C 420 800, 560 640, 820 620 S 1180 520, 1300 420 S 1460 250, 1560 170" fill="none" stroke="url(#pg)" stroke-width="10" filter="url(#pgl)" opacity=".7"/>
+    <path d="M80 820 C 420 800, 560 640, 820 620 S 1180 520, 1300 420 S 1460 250, 1560 170" fill="none" stroke="url(#pg)" stroke-width="2.5"/>
+    <g id="lifeDots"></g>
+    <g class="step" id="st1"><circle cx="820" cy="620" r="12" fill="#1677C5" stroke="#fff" stroke-width="3"/><text x="842" y="610" fill="#fff" font-size="18" font-weight="800">STEP 1</text></g>
+    <g class="step" id="st2"><circle cx="1300" cy="420" r="12" fill="#1677C5" stroke="#fff" stroke-width="3"/><text x="1322" y="410" fill="#fff" font-size="18" font-weight="800">STEP 2</text></g>
+    <g class="step" id="st3"><circle cx="1540" cy="182" r="12" fill="#2DC0E8" stroke="#fff" stroke-width="3"/><text x="1440" y="230" fill="#fff" font-size="18" font-weight="800">STEP 3</text></g>
+  </svg>
+  <div class="chrome"><div class="chap"><b>11</b>CLOSING<span>맺음말</span></div><div class="ref"><svg><use href="#logo"/></svg>MOTION LAB</div></div>
+  <div class="txt">
+    <h2 class="split" style="--b:300ms">움직임은 <em>이해를 돕는 도구</em>입니다</h2>
+    <div class="typer" data-type="한 장에 한 가지 움직임이면 충분합니다" data-swap="충분합니다|가장 강합니다" data-delay="1400"></div>
+    <div class="takes">
+      <div class="rv-l" style="--d:1800ms"><b>1</b>한 장에는 한 가지 움직임만</div>
+      <div class="rv-l" style="--d:2000ms"><b>2</b>내용을 설명하는 움직임을 고르기</div>
+      <div class="rv-l" style="--d:2200ms"><b>3</b>멈춘 화면만 봐도 읽히게</div>
+    </div>
+  </div>
+</section>
+
+<div id="footer">
+  <div class="src" id="src"></div>
+  <div id="track"><div class="rail"></div><div class="fill"></div><div class="knob"></div><div class="tip"></div></div>
+  <div class="pg"><b id="pgn">01</b> <span id="pgt">/ 11</span></div>
+  <button class="navbtn" id="prev" type="button" title="이전 (←)" aria-label="이전 장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <button class="navbtn" id="next" type="button" title="다음 (→)" aria-label="다음 장"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 5l7 7-7 7"/></svg></button>
+  <button class="navbtn" id="edit" type="button" title="편집 모드 (E)" aria-label="편집 모드"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg></button>
+  <button class="navbtn" id="fs" type="button" title="전체화면 (F)" aria-label="전체화면"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+</div>
+<div id="wipe"><i></i><i></i><i></i></div>
+<div id="editbar"><span class="dot"></span><b>편집 모드</b><span>글자를 눌러 바로 고치세요</span>
+  <button id="saveEdit" type="button">수정본 저장 (HTML)</button><button id="exitEdit" type="button">편집 종료</button></div>
+</div></div>
