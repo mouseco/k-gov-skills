@@ -32,3 +32,4 @@ extracted/
 # Private local regression fixtures are never published.
 test-fixtures/private/
 
+.private-patterns.txt

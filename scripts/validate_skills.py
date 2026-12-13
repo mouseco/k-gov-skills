@@ -1,4 +1,5 @@
 import json
+import os
 import py_compile
 import re
 import sys
@@ -24,8 +25,19 @@ SENSITIVE_PATTERNS = [
     "token",
 ]
 
+# 실명·기관 메일 같은 개인 금지어는 공개 저장소에 적지 않는다.
+# 로컬 전용 파일(.private-patterns.txt, git 제외) 또는 환경변수 KGOV_PRIVATE_PATTERNS(쉼표 구분)로 넣는다.
+_private_file = ROOT / ".private-patterns.txt"
+if _private_file.exists():
+    SENSITIVE_PATTERNS += [
+        line.strip()
+        for line in _private_file.read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+SENSITIVE_PATTERNS += [p.strip() for p in os.environ.get("KGOV_PRIVATE_PATTERNS", "").split(",") if p.strip()]
+
 IGNORE_PARTS = {".git", "tmp", "__pycache__"}
-IGNORE_PATH_SNIPPETS = ["test-fixtures/private"]
+IGNORE_PATH_SNIPPETS = ["test-fixtures/private", ".private-patterns.txt"]
 
 
 def fail(errors, message):
