@@ -18,6 +18,20 @@
 - [공개자료·시크릿 기준](docs/security-and-secrets.md)
 - [외부·파생 스킬 출처](docs/attribution.md)
 
+## 유튜브 EP02 보고 오셨나요?
+
+영상에서 보여드린 스킬 3개만 설치하려면, Node.js가 있는 PC에서 아래 한 줄을 실행하세요.
+
+```bash
+npx skills add mouseco/k-gov-skills --skill html-deck --skill transport-receipt-collector --skill trip-expense-hwp -g
+```
+
+- `html-deck`: 이 발표자료와 안내문·포스터·한 장 보고서를 만든 HTML 덱 스킬 (화면 검증에 Python 3.10 이상과 Playwright 필요)
+- `trip-expense-hwp`: 승차권·영수증·사진을 모아 출장 증빙을 한글 파일로 정리하는 스킬
+- `transport-receipt-collector`: 출장 증빙 스킬이 함께 쓰는 교통 영수증 수집 스킬 (반드시 같이 설치)
+
+설치 후에는 에이전트를 새 세션으로 시작하고, 스킬 이름으로 작업을 요청하세요. 자세한 설치법은 [설치 가이드](docs/install.md)를 보세요.
+
 `k-gov-skills`는 [`NomaDamas/k-skill`](https://github.com/NomaDamas/k-skill)의 스킬 구조와 문서화 방식을 참고했습니다. 다만 방향은 조금 다릅니다. `k-skill`이 한국 생활·업무 전반의 자동화 모음이라면, `k-gov-skills`는 **공무원·공공기관 문서 업무**에 초점을 둡니다.
 
 ## 외부 원본 사용 고지
