@@ -232,11 +232,22 @@ with olefile.OleFileIO(str(hwp)) as ole:
 
 ```text
 outputs/trip-expense/YYYY-MM/
-  trip_expense_<date>_<destination>.hwp
+  YYMMDD_국내출장 정산 신청서(출장자명).hwp
   receipt_1_outbound.png
   receipt_2_inbound.png
-  trip_expense_<date>_<destination>.zip
+  YYMMDD_국내출장 정산 신청서(출장자명).zip
 ```
+
+최종 HWP 파일명은 `YYMMDD_국내출장 정산 신청서(출장자명).hwp`로 한다. 연수여비는 `YYMMDD_연수여비 정산 신청서(출장자명).hwp`, 여러 날이면 시작일을 쓴다. 예: `261211_국내출장 정산 신청서(홍길동).hwp`.
+
+HWPX 양식으로 작업했다면 한컴 COM으로 진짜 HWP를 저장한다. 확장자만 바꾸지 않는다.
+
+```bash
+uv run --with olefile python skills/trip-expense-hwp/scripts/make_final_hwp.py \
+  --spec <spec.json: kind(domestic|training), date, traveler> --hwpx <완성.hwpx>
+```
+
+스크립트는 같은 이름 파일을 덮어쓰지 않고, 변환 후 HWP 안의 그림 수가 HWPX보다 적으면 실패로 처리한다. Windows와 한컴오피스가 필요하다.
 
 ZIP은 HWP 이미지 교체와 해시 검증이 끝난 뒤 마지막에 다시 만든다. 수정 전 ZIP을 재사용하지 않는다.
 

@@ -84,10 +84,10 @@ with olefile.OleFileIO(str(hwp)) as ole:
 
 ```text
 outputs/trip-expense/YYYY-MM/
-  trip_expense_<date>_<destination>.hwp
+  YYMMDD_국내출장 정산 신청서(출장자명).hwp
   receipt_1_outbound.png
   receipt_2_inbound.png
-  trip_expense_<date>_<destination>.zip
+  YYMMDD_국내출장 정산 신청서(출장자명).zip
 ```
 
 ZIP은 최종 HWP 검증이 끝난 뒤 새로 만듭니다.
