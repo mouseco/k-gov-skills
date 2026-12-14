@@ -72,3 +72,9 @@ Run the public wrapper from the `k-gov-skills` repository root, where `README.md
 ## SRT notes
 
 SRT support uses the public purchase-history and receipt page flow. If login or verification changes, stop and ask the user to complete the required step manually.
+
+## KTX 응답 변경 대응 (2026-12)
+
+- 구매내역 목록이 `reservation_list` 대신 `pnr_list`로 오고, 열차 필드가 `ticket_list[0]` 안쪽(`jrn_info`·`trainMap`)으로 옮겨진 응답도 읽는다.
+- 영수증 조회(`ReceiptInfo`)가 거절되면(예: `ERZ800027`) `--render-local`일 때만 승차권 상세(`SelTicketInfo`)의 승인번호·승인일시·결제방식·금액으로 영수증 이미지를 만든다. 이때 `imageSource`는 `local-render-from-SelTicketInfo`다.
+- 상세에는 카드번호가 없다. 코드는 카드번호를 넣지 않으며, 사용자가 자기 계정 파일이나 환경변수 `KSKILL_KTX_RECEIPT_CARD_DISPLAY`에 가린 형식(예: `12345678****1234`)으로 준 값만 쓴다. 값이 없으면 카드번호 줄을 비우고 `imageSource` 끝에 `-no-card-no`를 붙인다. 재구성 이미지는 공식 저장 이미지로 소개하지 않는다.

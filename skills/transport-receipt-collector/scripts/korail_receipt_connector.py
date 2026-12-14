@@ -324,7 +324,29 @@ def first_train_info(ticket_entry: dict[str, Any]) -> dict[str, Any]:
     try:
         return ticket_entry["ticket_list"][0]["train_info"][0]
     except Exception:
+        pass
+    # Newer responses (seen 2026-12) put train fields deeper inside ticket_list[0]
+    # (jrn_info, trainMap). Merge ticket-level scalars first, then the first nested value of each key.
+    try:
+        ticket = ticket_entry["ticket_list"][0]
+    except Exception:
         return {}
+    flat: dict[str, Any] = {}
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if not isinstance(value, (dict, list)):
+                    flat.setdefault(key, value)
+            for value in node.values():
+                if isinstance(value, (dict, list)):
+                    walk(value)
+        elif isinstance(node, list):
+            for item in node:
+                walk(item)
+
+    walk(ticket)
+    return flat
 
 
 def text_value(data: dict[str, Any], key: str) -> str | None:
@@ -361,7 +383,7 @@ def normalize_ticket_row(index: int, entry: dict[str, Any]) -> dict[str, Any]:
 def fetch_mobile_ticket_rows(client: Any, start: str, end: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     response = client._session.get(KORAIL_MYTICKETLIST, params=mobile_payload(client, start, end), timeout=20)
     data = response.json()
-    entries = data.get("reservation_list") or []
+    entries = data.get("reservation_list") or data.get("pnr_list") or []
     rows = [normalize_ticket_row(index, entry) for index, entry in enumerate(entries, start=1)]
     return rows, data
 
@@ -407,6 +429,24 @@ def fetch_receipt_info(client: Any, row: dict[str, Any]) -> dict[str, Any]:
     return {"strResult": "RAW", "contentType": content_type, "bodyPreview": response.text[:2000]}
 
 
+RECEIPT_CARD_ENV = "KSKILL_KTX_RECEIPT_CARD_DISPLAY"
+
+
+def detail_only_receipt(detail: dict[str, Any]) -> dict[str, Any]:
+    """Build receipt fields from SelTicketInfo when ReceiptInfo is rejected.
+
+    The ticket detail carries the approval number, approval date/time, payment type and amount,
+    but not the card number. The card number is never hard-coded: it comes only from the user's
+    own env file or the KSKILL_KTX_RECEIPT_CARD_DISPLAY variable (masked, e.g. 12345678****1234).
+    Without it the card-number line stays empty.
+    """
+    way = str(detail.get("h_stl_tp_nm") or "").strip()
+    if way == "신용":
+        way = "신용카드"
+    card = os.environ.get(RECEIPT_CARD_ENV, "").strip()
+    return {"strResult": "DETAIL_ONLY", "receipt_infos": {"receipt_info": [{"stl_info": [{"h_stl_way_nm": way, "h_stl_crd_no": card}]}]}}
+
+
 def collect_receipt(client: Any, rows: list[dict[str, Any]], row_index: int, output_dir: Path, base_name: str | None = None, render_local: bool = False) -> dict[str, Any]:
     if row_index < 1 or row_index > len(rows):
         raise RuntimeError(f"row-index {row_index} is out of range. rows={len(rows)}")
@@ -418,7 +458,16 @@ def collect_receipt(client: Any, rows: list[dict[str, Any]], row_index: int, out
     base = safe_file_part(base_name or default_base)
 
     detail = fetch_ticket_detail(client, row)
-    receipt = fetch_receipt_info(client, row)
+    receipt_error = None
+    try:
+        receipt = fetch_receipt_info(client, row)
+        if not result_ok(receipt):
+            receipt_error = f"{receipt.get('h_msg_cd')} {receipt.get('h_msg_txt')}".strip()
+    except Exception as error:
+        receipt, receipt_error = {}, str(error)[:120]
+    detail_only = bool(receipt_error) and render_local and result_ok(detail)
+    if detail_only:
+        receipt = detail_only_receipt(detail)
 
     json_path = output_dir / f"{base}.json"
     json_path.write_text(json.dumps({"row": redact(row), "ticketDetail": redact(detail), "receiptInfo": redact(receipt)}, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -432,6 +481,8 @@ def collect_receipt(client: Any, rows: list[dict[str, Any]], row_index: int, out
         image_source = image_key
     elif render_local and render_korail_receipt_png(png_path, row, detail, receipt):
         image_source = "local-render-from-SelTicketInfo"
+        if detail_only and not receipt["receipt_infos"]["receipt_info"][0]["stl_info"][0].get("h_stl_crd_no"):
+            image_source += "-no-card-no"
     else:
         summary_lines = [
             "Korail mobile ReceiptInfo endpoint was reached, but no official embedded PNG/JPEG field was found.",
@@ -450,7 +501,7 @@ def collect_receipt(client: Any, rows: list[dict[str, Any]], row_index: int, out
     return {
         "row": redact(row),
         "output": {"jsonPath": str(json_path), "pngPath": str(png_path), "imageSource": image_source},
-        "receiptStatus": {"strResult": receipt.get("strResult"), "h_msg_cd": receipt.get("h_msg_cd"), "h_msg_txt": receipt.get("h_msg_txt")},
+        "receiptStatus": {"strResult": receipt.get("strResult"), "h_msg_cd": receipt.get("h_msg_cd"), "h_msg_txt": receipt.get("h_msg_txt"), "detailOnly": detail_only, "error": receipt_error},
     }
 
 
