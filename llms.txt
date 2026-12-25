@@ -24,7 +24,7 @@ Install all skills globally:
 
 ## Skills
 
-- alio: inspect institution-level ALIO public disclosures
+- alio: inspect institution-level ALIO public disclosures and rank all institutions on one numeric item
 - deep-research-pro: explore a field or issue, follow emerging questions through primary sources, or compare options for a decision
 - g2b-bid-search: search Korean public procurement notices
 - gov-meeting-minutes: turn transcripts into official-style meeting minutes and detailed records
