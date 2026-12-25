@@ -125,6 +125,12 @@
 - 연계 자산: `transport-receipt-collector`, `read-hwp`, `rhwp-edit`, 공개 배포용 HWP 샘플
 - 권리 경계: 스킬 문서는 저장소 라이선스를 따른다. 연계 스킬·도구는 각자의 라이선스를 따르며, 사용자가 제공하는 기관 양식과 영수증의 공개·이용 권한은 사용자에게 있다.
 
+## alio 카드 글꼴
+
+- `skills/alio/assets/card-sign.woff2`: Do Hyeon을 필요한 글자만 남기고 이름을 바꾼 수정본
+- `skills/alio/assets/card-body.woff2`: IBM Plex Sans KR Medium을 필요한 글자만 남기고 이름을 바꾼 수정본
+- 라이선스: SIL Open Font License 1.1. 원문은 같은 폴더의 `OFL-*.txt`에 있다.
+
 ## mouseco 작성 스킬
 
 아래 스킬은 이 저장소의 공공문서·행정업무 자동화 목적에 맞춰 mouseco가 작성·정리한 스킬이다.

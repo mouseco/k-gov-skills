@@ -49,6 +49,18 @@ python skills/alio/scripts/alio_compare.py compare 20601-GI0101 --org 한국장�
 python skills/alio/scripts/alio_compare.py compare 20601-GI0101 --type 준정부기관 --csv out.csv
 ```
 
+### 번호표 카드 만들기
+
+순위를 번호표 모양의 그림 한 장으로 만듭니다. 신입 초임, 평균보수, 남성 육아휴직 사용률을 볼 수 있습니다.
+
+```bash
+python skills/alio/scripts/build_card.py --output card.html --org 한국철도공사 --org 인천국제공항공사
+```
+
+만든 `card.html`은 인터넷 없이 열립니다. 화면에서 기관과 항목을 바꾸고 `그림 저장`을 누르면 PNG로 저장됩니다. 숫자는 파일을 만든 날 기준이라, 새 공시를 반영하려면 다시 만듭니다.
+
+### 숫자를 읽을 때
+
 - 따로 정하지 않으면 값이 있는 가장 최근의 지난해로 순위를 매깁니다. 올해 값은 예산이거나 아직 공시 전일 수 있습니다. 다른 해는 `--year`로 고릅니다.
 - `0`에는 실제 0과 '해당 없음'이 섞여 있습니다. 필요하면 `--exclude-zero`로 뺍니다.
 - `--asc`는 낮은 값부터, `--ministry`는 같은 주무부처끼리, `--json`은 다른 프로그램에서 쓸 때 씁니다.
@@ -130,5 +142,6 @@ python skills/alio/scripts/alio_compare.py compare 20601-GI0101 --type 준정부
 
 - `skills/alio/SKILL.md`
 - `skills/alio/scripts/alio_compare.py`
+- `skills/alio/scripts/build_card.py`, `skills/alio/assets/`
 - `skills/alio/references/disclosure-guide.md`
 - `skills/alio/examples/institution-scan.request.txt`

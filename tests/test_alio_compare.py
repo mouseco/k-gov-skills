@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'skills/alio/scripts'))
 import alio_compare as a
+import build_card as card
 
 ITEM = {'id': '1-A', 'path': '보수 > 평균'}
 
@@ -92,3 +93,14 @@ class Alio(unittest.TestCase):
             a.write_csv(self.run_compare(), path)
             with path.open(encoding='utf-8-sig', newline='') as handle:
                 self.assertEqual(len(list(csv.reader(handle))), 6)
+
+    def test_card_uses_compared_year_and_escapes_names(self):
+        pay = self.table([raw(1, '가</script>', ['9', '30', '1', '1', '1', '20']), raw(2, '나', ['9', '-', '1', '1', '1', '1'])])
+        data = card.build_data([pay, pay, {**pay, 'unit': '%'}], ['나'], '2026-12-26')
+        self.assertEqual((data['year'], data['oldYear'], data['defaults']), (2025, 2021, ['나', '']))
+        self.assertEqual(data['metrics'][0]['rows'], [['가</script>', '기타공공기관', 20, 30], ['나', '기타공공기관', 1, None]])
+        html = card.build_html(data)
+        self.assertNotIn('가</script>', html)
+        self.assertNotIn('__', html.split('const DATA = ')[1][:200])
+        with self.assertRaisesRegex(a.AlioError, '단위'):
+            card.build_data([pay, pay, pay], [], '2026-12-26')

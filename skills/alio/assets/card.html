@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>우리 기관은 몇 번째? 공공기관 번호표</title>
+<style>
+@font-face{font-family:Sign;src:url(data:font/woff2;base64,__FONT_SIGN__) format("woff2")}
+@font-face{font-family:Body;src:url(data:font/woff2;base64,__FONT_BODY__) format("woff2")}
+:root{--green:#14573f;--deep:#0c3b2a;--slip:#5d9c80;--yellow:#ffd43b;--ink:#16211c;--wall:#dfe7e2;--line:#a9bbb1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.55 Body,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{max-width:1080px;margin:0 auto;padding:32px 24px 56px;display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,540px);gap:24px 48px;align-items:start}
+h1{font:400 40px/1.2 Sign,sans-serif;margin:0 0 8px}
+p{margin:0}
+.lead{margin-bottom:28px}
+fieldset{border:0;padding:0;margin:0 0 22px}
+legend,label.name{display:block;padding:0;margin-bottom:6px;font-size:15px}
+input[type=text]{width:100%;height:48px;padding:0 14px;font:inherit;font-size:17px;border:2px solid var(--green);border-radius:4px;background:#fff;color:inherit}
+.field{margin-bottom:14px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.choices label{position:relative}
+.choices input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.choices span{display:block;padding:9px 14px;border:2px solid var(--green);border-radius:4px;background:#fff}
+.choices input:checked+span{background:var(--green);color:#fff}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+button{height:50px;padding:0 20px;font:400 20px/1 Sign,sans-serif;border-radius:4px;border:2px solid var(--green);background:#fff;color:var(--green);cursor:pointer}
+button.main{background:var(--yellow);border-color:var(--ink);color:var(--ink)}
+:focus-visible,.choices input:focus-visible+span{outline:3px solid #0b63ce;outline-offset:2px}
+#msg{min-height:26px;margin-top:10px}
+figure{margin:0;position:relative}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/5}
+#tip{position:absolute;pointer-events:none;background:#fff;color:var(--ink);border:2px solid var(--ink);padding:4px 10px;font-size:14px;white-space:nowrap;border-radius:4px}
+#tip[hidden]{display:none}
+section{grid-column:1/-1}
+details{border-top:2px solid var(--green);padding-top:14px}
+summary{cursor:pointer;font:400 22px/1.4 Sign,sans-serif}
+.scroll{max-height:460px;overflow:auto;margin-top:12px;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 12px;text-align:left;border-bottom:1px solid var(--line)}
+th{position:sticky;top:0;background:var(--green);color:#fff;font-weight:400}
+td:first-child,td:last-child,th:first-child,th:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.a td{background:var(--yellow)}tr.b td{background:#e8efe9}
+.notes{margin:20px 0 0;padding-left:20px;max-width:720px;font-size:15px}
+dialog{border:0;padding:16px;max-width:min(92vw,560px);background:#fff}
+dialog img{display:block;width:100%;margin:10px 0}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr);padding:22px 16px 40px}h1{font-size:33px}.lead{margin-bottom:18px}}
+</style>
+</head>
+<body>
+<main>
+<form id="form">
+  <h1>우리 기관은 몇 번째?</h1>
+  <p class="lead">전국 공공기관을 높은 순으로 줄 세워 번호표를 뽑습니다.</p>
+  <div class="field"><label class="name" for="a">우리 기관</label><input type="text" id="a" list="orgs" autocomplete="off"></div>
+  <div class="field"><label class="name" for="b">견줄 기관 (비워도 됩니다)</label><input type="text" id="b" list="orgs" autocomplete="off"></div>
+  <datalist id="orgs"></datalist>
+  <fieldset><legend>무엇으로 줄을 세울까요</legend><div class="choices" id="metrics"></div></fieldset>
+  <fieldset><legend>누구와 줄을 설까요</legend><div class="choices" id="groups"></div></fieldset>
+  <div class="actions"><button class="main" type="button" id="save">그림 저장</button><button type="button" id="share" hidden>그림 공유</button></div>
+  <p id="msg" role="status"></p>
+</form>
+<figure><canvas id="card" width="1080" height="1350" role="img"></canvas><div id="tip" hidden></div></figure>
+<section>
+  <details><summary id="tableTitle"></summary><div class="scroll"><table><thead><tr><th>순번</th><th>기관</th><th>유형</th><th id="unitHead"></th></tr></thead><tbody id="rows"></tbody></table></div></details>
+  <ul class="notes" id="notes"></ul>
+</section>
+</main>
+<dialog id="dlg"><p>그림을 길게 누르거나 오른쪽 버튼으로 저장하세요.</p><img alt="번호표 그림"><button type="button">닫기</button></dialog>
+<script>
+const DATA = __DATA__;
+const $ = id => document.getElementById(id);
+const W = 1080, H = 1350, ctx = $('card').getContext('2d');
+const C = {green:'#14573f',deep:'#0c3b2a',slip:'#5d9c80',yellow:'#ffd43b',white:'#ffffff',ink:'#16211c',soft:'#d3e4da'};
+const FAMILY = {'공기업':'공기업','준정부기관':'준정부기관','기타공공기관':'기타공공기관'};
+const kind = t => Object.keys(FAMILY).find(k => t.startsWith(k)) || t;
+const state = {metric:0, group:'all', a:DATA.defaults[0], b:DATA.defaults[1]};
+let slips = [], view = null, frame = 0;
+
+const orgs = new Map();
+DATA.metrics.forEach(m => m.rows.forEach(r => orgs.set(r[0], r[1])));
+[...orgs.keys()].sort((x, y) => x.localeCompare(y, 'ko')).forEach(n => $('orgs').append(new Option(n, n)));
+const radio = (box, name, value, text, on) => {
+  const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+  Object.assign(i, {type:'radio', name, value, checked:on}); s.textContent = text; l.append(i, s); $(box).append(l); return i;
+};
+const fmt = (v, m) => m.money ? `${Math.round(v / 10).toLocaleString('ko-KR')}만 원` : `${v.toLocaleString('ko-KR')}%`;
+const topic = n => { const c = n.charCodeAt(n.length - 1) - 0xAC00; return n + (c >= 0 && c < 11172 && c % 28 ? '은' : '는'); };
+const axis = (v, m) => m.money ? `${Math.round(v / 10).toLocaleString('ko-KR')}만` : `${v}%`;
+
+function calc() {
+  const m = DATA.metrics[state.metric], type = kind(orgs.get(state.a));
+  const pool = m.rows.filter(r => (state.group === 'all' || kind(r[1]) === type) );
+  const list = pool.filter(r => r[3] !== null && r[3] !== 0).map(r => ({name:r[0], type:r[1], old:r[2], v:r[3]}));
+  list.sort((x, y) => y.v - x.v || x.name.localeCompare(y.name, 'ko'));
+  list.forEach((r, i) => { r.rank = i && list[i - 1].v === r.v ? list[i - 1].rank : i + 1; });
+  const tied = new Map(); list.forEach(r => tied.set(r.rank, (tied.get(r.rank) || 0) + 1));
+  list.forEach(r => { r.tie = tied.get(r.rank) > 1; });
+  return {m, list, type, left:pool.length - list.length, a:list.find(r => r.name === state.a), b:state.b && list.find(r => r.name === state.b)};
+}
+
+function text(s, x, y, size, color, font = 'Body', align = 'left', max) {
+  ctx.textAlign = align; ctx.fillStyle = color;
+  do ctx.font = `${size}px ${font}, "Malgun Gothic", sans-serif`; while (max && ctx.measureText(s).width > max && --size > 16);
+  ctx.fillText(s, x, y); return ctx.measureText(s).width;
+}
+
+function crowd({m, list, a, b}) {
+  const L = 70, R = 1010, base = 690, high = 330, step = m.step, vals = list.map(r => r.v);
+  const lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.ceil(Math.max(...vals) / step) * step;
+  const n = Math.round((hi - lo) / step), bw = (R - L) / n, bins = Array.from({length:n}, () => []);
+  // 왼쪽이 1번이다. 높은 값부터 차례로 선다.
+  list.forEach(r => bins[Math.min(n - 1, Math.floor((hi - r.v) / step - 1e-9 < 0 ? 0 : (hi - r.v) / step - 1e-9))].push(r));
+  const h = Math.min(20, high / Math.max(...bins.map(x => x.length)));
+  slips = []; let marks = [];
+  bins.forEach((bin, i) => bin.slice().reverse().forEach((r, j) => {
+    const s = {r, x:L + i * bw + 1.5, y:base - (j + 1) * h, w:bw - 3, h:h - 2, top:base - bin.length * h};
+    slips.push(s); ctx.fillStyle = C.slip;
+    if (r === a || r === b) marks.push(s); else ctx.fillRect(s.x, s.y, s.w, s.h);
+  }));
+  ctx.fillStyle = C.soft; ctx.fillRect(L, base + 4, R - L, 3);
+  const every = Math.ceil(n / 6);
+  for (let i = 0; i <= n; i += every) text(axis(hi - i * step, m), L + i * bw, base + 40, 24, C.soft, 'Body', i === 0 ? 'left' : i === n ? 'right' : 'center');
+  marks.sort((p, q) => p.x - q.x || (p.r === a ? -1 : 1));
+  // 두 이름표는 서로 바깥쪽으로 뻗고 높이를 달리해, 선이 글자를 지나지 않게 한다.
+  ctx.font = '32px Sign, sans-serif';
+  const lastWide = marks.length === 2 && marks[1].x + ctx.measureText(marks[1].r.name).width > R - marks[1].w;
+  marks.forEach((s, i) => {
+    const color = s.r === a ? C.yellow : C.white, same = marks.length === 2 && marks[0].x === marks[1].x;
+    const cx = s.x + s.w * (same ? (i ? .75 : .25) : .5);
+    const two = marks.length === 2, labelY = two && (i === 1) === lastWide ? 268 : 316;
+    ctx.font = '32px Sign, sans-serif'; ctx.fillStyle = color; ctx.fillRect(cx - 1.5, labelY + 12, 3, s.y - labelY - 12);
+    ctx.fillRect(s.x - 3, s.y - 2, s.w + 6, s.h + 4);
+    const w = ctx.measureText(s.r.name).width, at = !two ? cx - w / 2 : i ? cx - 2 : cx - w + 2;
+    text(s.r.name, Math.max(L, Math.min(R - w, at)), labelY, 32, color, 'Sign');
+  });
+}
+
+function ticket(r, x, w, paper, view, p) {
+  const top = 778, full = 456, h = full * p, {m, list} = view;
+  ctx.save(); ctx.beginPath(); ctx.rect(x - 4, top, w + 8, h + 14); ctx.clip();
+  ctx.translate(0, h - full);
+  ctx.fillStyle = paper; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x + w, top); ctx.lineTo(x + w, top + full);
+  const z = Math.round(w / 22), dz = w / z;
+  for (let i = 0; i < z; i++) { ctx.lineTo(x + w - (i + .5) * dz, top + full - 12); ctx.lineTo(x + w - (i + 1) * dz, top + full); }
+  ctx.closePath(); ctx.fill();
+  const c = x + w / 2, ink = C.ink;
+  text(r.name, c, top + 62, 38, ink, 'Sign', 'center', w - 48);
+  ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.setLineDash([7, 7]); ctx.beginPath(); ctx.moveTo(x + 24, top + 88); ctx.lineTo(x + w - 24, top + 88); ctx.stroke(); ctx.setLineDash([]);
+  text(`${list.length}곳 중${r.tie ? ' 공동' : ''}`, c, top + 128, 27, ink, 'Body', 'center');
+  ctx.font = '176px Sign, sans-serif'; const nw = ctx.measureText(r.rank).width;
+  text(String(r.rank), c - 24, top + 284, 176, ink, 'Sign', 'center');
+  text('번', c - 24 + nw / 2 + 10, top + 280, 48, ink, 'Sign');
+  text(fmt(r.v, m), c, top + 358, 50, ink, 'Sign', 'center', w - 48);
+  if (r.old) {
+    const d = m.money ? Math.round(r.v / 10) - Math.round(r.old / 10) : Math.round((r.v - r.old) * 10) / 10;
+    text(d === 0 ? `${DATA.oldYear}년과 같음` : `${DATA.oldYear}년보다 ${Math.abs(d).toLocaleString('ko-KR')}${m.money ? '만 원' : '%p'} ${d > 0 ? '올랐음' : '내렸음'}`, c, top + 404, 26, ink, 'Body', 'center', w - 40);
+  }
+  ctx.restore();
+}
+
+function draw(p = 1) {
+  const {m, list, a, b, type} = view;
+  ctx.fillStyle = C.green; ctx.fillRect(0, 0, W, H);
+  text(m.title, 70, 128, 76, C.white, 'Sign', 'left', 940);
+  text(`${state.group === 'all' ? '공공기관' : type} ${list.length}곳을 ${DATA.year}년 값이 높은 순으로 세웠습니다. 한 장이 한 기관입니다.`, 70, 180, 27, C.soft, 'Body', 'left', 940);
+  crowd(view);
+  ctx.fillStyle = C.deep; ctx.fillRect(50, 762, 980, 16);
+  const both = [[a, C.yellow], [b, C.white]].filter(t => t[0]);
+  if (both.length === 2) { ticket(a, 70, 456, C.yellow, view, p); ticket(b, 554, 456, C.white, view, p); }
+  else if (both.length) ticket(both[0][0], 270, 540, both[0][1], view, p);
+  text(`출처 알리오 항목별 통계, ${m.source}. ${DATA.checked} 확인${view.left ? `, 값이 0이거나 없는 ${view.left}곳 제외` : ''}`, 540, 1304, 22, C.soft, 'Body', 'center', 960);
+}
+
+function update(animate = true) {
+  view = calc(); const {m, list, a, b, type, left} = view;
+  $('msg').textContent = [state.a, state.b].filter((n, i) => n && ![a, b][i]).map(n => state.group !== 'all' && kind(orgs.get(n)) !== type ? `${topic(n)} ${type}이 아니라 이 줄에 없습니다.` : `${topic(n)} 이 항목의 ${DATA.year}년 값이 0이거나 없습니다.`).join(' ');
+  $('card').setAttribute('aria-label', `${m.title} ${list.length}곳 중 ` + [a, b].filter(Boolean).map(r => `${r.name} ${r.rank}번, ${fmt(r.v, m)}`).join('. '));
+  $('groups').querySelectorAll('span')[1].textContent = `${type}끼리`;
+  $('tableTitle').textContent = `${list.length}곳 전체 순번 보기`; $('unitHead').textContent = m.money ? '만 원' : '%';
+  $('rows').replaceChildren(...list.map(r => { const tr = document.createElement('tr'); tr.className = r === a ? 'a' : r === b ? 'b' : '';
+    [r.rank, r.name, kind(r.type), m.money ? Math.round(r.v / 10).toLocaleString('ko-KR') : r.v].forEach(v => tr.insertCell().textContent = v); return tr; }));
+  $('notes').replaceChildren(...[`${m.source}의 ${DATA.year}년 값입니다. 번호는 값의 크기 순서일 뿐 좋고 나쁨이 아닙니다.`,
+    '0에는 실제 0과 해당 없음이 섞여 있어 줄에서 뺐습니다.', '부설기관도 한 곳으로 셉니다. 기관마다 하는 일과 규모, 직원 구성이 다릅니다.'].map(t => { const li = document.createElement('li'); li.textContent = t; return li; }));
+  try { history.replaceState(null, '', '#' + new URLSearchParams({m:m.id, g:state.group, a:state.a, b:state.b})); } catch {}
+  cancelAnimationFrame(frame);
+  if (!animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return draw();
+  const t0 = performance.now();
+  (function tick(t) { const q = Math.min(1, Math.max(0, (t - t0) / 650)); draw(1 - (1 - q) ** 3); if (q < 1) frame = requestAnimationFrame(tick); })(t0);
+}
+
+DATA.metrics.forEach((m, i) => radio('metrics', 'metric', i, m.label, i === 0).onchange = () => { state.metric = i; update(); });
+radio('groups', 'group', 'all', '전체 공공기관', true).onchange = () => { state.group = 'all'; update(); };
+radio('groups', 'group', 'type', '같은 유형끼리', false).onchange = () => { state.group = 'type'; update(); };
+for (const k of ['a', 'b']) {
+  const apply = () => {
+    const typed = $(k).value.trim();
+    if (k === 'b' && !typed) { state.b = ''; return update(); }
+    const hit = orgs.has(typed) ? [typed] : [...orgs.keys()].filter(n => n.replace(/\s/g, '').includes(typed.replace(/\s/g, '')));
+    if (!typed || hit.length !== 1) { $('msg').textContent = !typed ? '기관 이름을 넣어 주세요.' : hit.length ? `${hit.length}곳이 맞습니다. 목록에서 하나를 골라 주세요.` : `'${typed}' 기관을 찾지 못했습니다. 정식 이름으로 넣어 주세요.`; return; }
+    if (hit[0] === state[k === 'a' ? 'b' : 'a']) { $('msg').textContent = '두 칸에 같은 기관이 있습니다.'; return; }
+    $(k).value = state[k] = hit[0]; update();
+  };
+  $(k).onchange = apply; $(k).oninput = () => { if (orgs.has($(k).value)) apply(); }; $(k).onfocus = () => $(k).select();
+}
+$('form').onsubmit = e => e.preventDefault();
+const fileName = () => `번호표_${state.a}_${view.m.label}.png`.replace(/[\\/:*?"<>|\s]+/g, '_');
+const blob = () => new Promise(r => { cancelAnimationFrame(frame); draw(); $('card').toBlob(r, 'image/png'); });
+$('save').onclick = async () => {
+  if (window.origin === 'null' && location.protocol !== 'file:') { draw(); const d = $('dlg'); d.querySelector('img').src = $('card').toDataURL('image/png'); return d.showModal(); }
+  const url = URL.createObjectURL(await blob()), l = Object.assign(document.createElement('a'), {href:url, download:fileName()});
+  l.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); $('msg').textContent = '그림을 저장했습니다.';
+};
+$('dlg').querySelector('button').onclick = () => $('dlg').close();
+try { if (navigator.canShare?.({files:[new File([''], 'a.png', {type:'image/png'})]})) $('share').hidden = false; } catch {}
+$('share').onclick = async () => { try { await navigator.share({files:[new File([await blob()], fileName(), {type:'image/png'})]}); } catch (e) { if (e.name !== 'AbortError') $('msg').textContent = '공유하지 못했습니다. 그림 저장을 써 주세요.'; } };
+$('card').onpointermove = e => {
+  const b = $('card').getBoundingClientRect(), x = (e.clientX - b.left) * W / b.width, y = (e.clientY - b.top) * H / b.height;
+  const s = slips.find(s => x >= s.x - 2 && x <= s.x + s.w + 2 && y >= s.y - 1 && y <= s.y + s.h + 1), t = $('tip');
+  t.hidden = !s; if (!s) return; t.textContent = `${s.r.rank}번 ${s.r.name} ${fmt(s.r.v, view.m)}`;
+  t.style.left = Math.max(0, Math.min(b.width - t.offsetWidth, e.clientX - b.left - t.offsetWidth / 2)) + 'px'; t.style.top = e.clientY - b.top - 46 + 'px';
+};
+$('card').onpointerleave = () => { $('tip').hidden = true; };
+const q = new URLSearchParams(location.hash.slice(1));
+if (orgs.has(q.get('a'))) { state.a = q.get('a'); state.b = orgs.has(q.get('b')) && q.get('b') !== state.a ? q.get('b') : ''; }
+const mi = DATA.metrics.findIndex(m => m.id === q.get('m')); if (mi >= 0) { state.metric = mi; $('metrics').querySelectorAll('input')[mi].checked = true; }
+if (q.get('g') === 'type') { state.group = 'type'; $('groups').querySelectorAll('input')[1].checked = true; }
+$('a').value = state.a; $('b').value = state.b;
+Promise.all([document.fonts.load('40px Sign', '가1'), document.fonts.load('20px Body', '가1')]).finally(() => update());
+</script>
+</body>
+</html>
