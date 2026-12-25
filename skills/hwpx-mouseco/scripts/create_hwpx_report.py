@@ -391,7 +391,7 @@ def _validate_authoring_semantics(data: dict[str, Any], authoring: dict[str, Any
 def validate_report_data(data: Any) -> None:
     if not isinstance(data, dict):
         raise ValueError("report JSON root must be an object")
-    for key in ["title", "summary_title", "summary", "items"]:
+    for key in ["title", "items"]:  # summary_title/summary 는 선택(요약 글상자 생략 가능)
         if key not in data:
             raise ValueError(f"missing required key: {key}")
     if "meta" not in data and "authoring" not in data:
@@ -447,6 +447,20 @@ def validate_report_data(data: Any) -> None:
                     raise ValueError(f"tables[{table_index}].rows[{row_index}] cells must be scalar values")
             if "note" in table and not isinstance(table["note"], str):
                 raise ValueError(f"tables[{table_index}].note must be a string")
+            ratios = table.get("col_ratios")
+            if ratios is not None and (
+                not isinstance(ratios, list)
+                or len(ratios) != len(headers)
+                or not all(isinstance(r, (int, float)) and r > 0 for r in ratios)
+            ):
+                raise ValueError(f"tables[{table_index}].col_ratios must be positive numbers, one per header")
+            aligns = table.get("align")
+            if aligns is not None and (
+                not isinstance(aligns, list)
+                or len(aligns) != len(headers)
+                or any(a not in {"left", "center", "right"} for a in aligns)
+            ):
+                raise ValueError(f"tables[{table_index}].align must be left/center/right, one per header")
     if "asset_replacements" in data:
         replacements = data["asset_replacements"]
         if not isinstance(replacements, dict):
@@ -618,12 +632,22 @@ def replace_summary_placeholder_blocks(section: str, summary: str) -> str:
     summary slot: put the generated summary in the first text node and clear
     the remaining placeholder text nodes.
     """
-    if not summary or "중고딕, 13p" not in section:
+    if "중고딕, 13p" not in section:
         return section
     try:
         root = etree.fromstring(section.encode("utf-8"))
     except Exception:
         return section
+
+    if not summary:
+        # 요약 글상자 생략: 박스를 담은 최상위 문단 전체를 제거한다.
+        removed = False
+        for child in list(root):
+            joined = xml_text(child)
+            if "중고딕, 13p" in joined and "글상자" in joined and xml_descendants(child, "tbl"):
+                root.remove(child)
+                removed = True
+        return etree.tostring(root, encoding="unicode") if removed else section
 
     changed = False
     for cell in xml_descendants(root, "tc"):
@@ -735,7 +759,7 @@ def replace_template_cover_placeholders(section: str, data: dict[str, Any]) -> s
     """
     title = normalize_text(str(data.get("title", "")).strip())
     summary_title = normalize_text(str(data.get("summary_title", "")).strip())
-    summary = _short_summary(data)
+    summary = "" if data.get("show_summary") is False else _short_summary(data)
     meta = report_meta(data)
     authoring = data.get("authoring") if isinstance(data.get("authoring"), dict) else {}
     cover = data.get("cover") if isinstance(data.get("cover"), dict) else {}
@@ -860,13 +884,19 @@ def find_table_prototype(section: str, headers: list[str]) -> str | None:
         return None
 
     fallback: str | None = None
+    generic: str | None = None
     for child in list(root):
         if not child.xpath('.//*[local-name()="tbl"]'):
             continue
         actual = [_norm_header(value) for value in _table_header_texts(child)]
-        if not actual or len(actual) != len(wanted):
+        if not actual:
             continue
         child_xml = etree.tostring(child, encoding="unicode")
+        if "푸른음영" in actual:
+            # 열 수와 무관하게 쓸 수 있는 범용 본문 표 원형. render_table_block 이 열 수·너비를 맞춘다.
+            generic = child_xml
+        if len(actual) != len(wanted):
+            continue
         if actual == wanted:
             return child_xml
         # Public-report sample tables often use instructional placeholder
@@ -882,7 +912,7 @@ def find_table_prototype(section: str, headers: list[str]) -> str | None:
         # while avoiding author/date cover tables that merely share a column count.
         if len(set(actual) & set(wanted)) >= min(2, len(wanted)):
             fallback = child_xml
-    return fallback
+    return fallback or generic
 
 
 def _set_cell_text(cell: etree._Element, value: str) -> None:
@@ -897,7 +927,58 @@ def _set_cell_text(cell: etree._Element, value: str) -> None:
             parent.remove(layout_cache)
 
 
+def _cell_has_text_node(cell: etree._Element) -> bool:
+    return bool(cell.xpath('.//*[local-name()="t"]'))
+
+
+def _donor_cell(cells: list[etree._Element], col: int, col_count: int, align: str | None) -> etree._Element:
+    """열 위치/정렬에 맞는 원형 셀을 고른다 (첫 열·끝 열·가운데 가운데/오른쪽)."""
+    last = len(cells) - 1
+    if col == 0:
+        return cells[0]
+    if col == col_count - 1 and last >= 1:
+        return cells[last]
+    if align == "right" and last >= 2:
+        return cells[2]
+    return cells[1] if last >= 1 else cells[0]
+
+
+def _prepare_cell(cell: etree._Element, text_donor: etree._Element, align: str | None) -> None:
+    """원형 셀에 텍스트 노드가 없으면(빈 비고 칸 등) 글꼴이 있는 셀의 문단 구조를 빌려온다."""
+    if not _cell_has_text_node(cell):
+        donor_lists = text_donor.xpath('./*[local-name()="subList"]')
+        own_lists = cell.xpath('./*[local-name()="subList"]')
+        if donor_lists and own_lists:
+            cell.replace(own_lists[0], copy_element(donor_lists[0]))
+    if align:
+        for para in cell.xpath('.//*[local-name()="p"]'):
+            base_id = para.get("paraPrIDRef", "0")
+            para.set("paraPrIDRef", f"__TBL_{align.upper()}_{base_id}__")
+
+
+def _row_with_columns(row_template: etree._Element, col_count: int, aligns: list[str | None]) -> etree._Element:
+    row = copy_element(row_template)
+    cells = row.xpath('./*[local-name()="tc"]')
+    text_donor = next((c for c in cells if _cell_has_text_node(c)), cells[0])
+    new_cells = []
+    for col in range(col_count):
+        donor = _donor_cell(cells, col, col_count, aligns[col])
+        cell = copy_element(donor)
+        _prepare_cell(cell, text_donor if not _cell_has_text_node(donor) else donor, aligns[col])
+        new_cells.append(cell)
+    for cell in cells:
+        row.remove(cell)
+    for cell in new_cells:
+        row.append(cell)
+    return row
+
+
 def render_table_block(prototype: str, table_data: dict[str, Any], next_id: int) -> tuple[str, int]:
+    """표 원형(헤더 행 + 본문 행)을 복제해 임의의 열 수·너비·정렬의 표를 만든다.
+
+    table_data 선택 키: col_ratios(열 너비 비율), align(열별 left/center/right),
+    note(마지막 병합 없는 주석 행). 열 수는 headers 길이를 따른다.
+    """
     block = etree.fromstring(prototype.encode("utf-8"))
     tbl_nodes = block.xpath('.//*[local-name()="tbl"]')
     if not tbl_nodes:
@@ -911,17 +992,25 @@ def render_table_block(prototype: str, table_data: dict[str, Any], next_id: int)
     body_rows = [[str(value) for value in row] for row in table_data.get("rows", [])]
     note = str(table_data.get("note", "")).strip()
     col_count = len(headers)
+    aligns: list[str | None] = list(table_data.get("align") or [None] * col_count)
+    ratios = table_data.get("col_ratios") or [1] * col_count
+    total_width = int(tbl.xpath('./*[local-name()="sz"]')[0].get("width"))
+    widths = [int(total_width * r / sum(ratios)) for r in ratios]
+    widths[-1] += total_width - sum(widths)
 
     header_template = copy_element(rows[0])
     body_template = copy_element(rows[1])
-    note_template = copy_element(rows[-1])
 
     for row in rows:
         tbl.remove(row)
 
+    header_aligns = [a if a == "left" else None for a in aligns]
     rendered_rows: list[etree._Element] = []
     for row_index, values in enumerate([headers] + body_rows):
-        row = copy_element(header_template if row_index == 0 else body_template)
+        if row_index == 0:
+            row = _row_with_columns(header_template, col_count, header_aligns)
+        else:
+            row = _row_with_columns(body_template, col_count, aligns)
         cells = row.xpath('./*[local-name()="tc"]')
         for col_index, cell in enumerate(cells):
             value = values[col_index] if col_index < len(values) else ""
@@ -929,24 +1018,36 @@ def render_table_block(prototype: str, table_data: dict[str, Any], next_id: int)
             for addr in cell.xpath('./*[local-name()="cellAddr"]'):
                 addr.set("rowAddr", str(row_index))
                 addr.set("colAddr", str(col_index))
+            for size in cell.xpath('./*[local-name()="cellSz"]'):
+                size.set("width", str(widths[col_index]))
         rendered_rows.append(row)
 
     if note:
+        # 주석 행: 본문 행 첫 셀을 전체 열로 병합하고 왼쪽 정렬한다.
         row_index = len(rendered_rows)
-        row = copy_element(note_template)
+        row = _row_with_columns(body_template, col_count, ["left"] + [None] * (col_count - 1))
         cells = row.xpath('./*[local-name()="tc"]')
-        for col_index, cell in enumerate(cells):
-            _set_cell_text(cell, note if col_index == 0 else "")
-            for addr in cell.xpath('./*[local-name()="cellAddr"]'):
-                addr.set("rowAddr", str(row_index))
-                addr.set("colAddr", str(col_index))
+        for extra in cells[1:]:
+            row.remove(extra)
+        first = cells[0]
+        last_border = cells[-1].get("borderFillIDRef")
+        if last_border:
+            # 병합한 칸의 오른쪽 선은 원형 표의 끝 열을 따른다.
+            first.set("borderFillIDRef", f"__TBL_NOTE_{first.get('borderFillIDRef')}_{last_border}__")
+        _set_cell_text(first, note)
+        for addr in first.xpath('./*[local-name()="cellAddr"]'):
+            addr.set("rowAddr", str(row_index))
+            addr.set("colAddr", "0")
+        for span in first.xpath('./*[local-name()="cellSpan"]'):
+            span.set("colSpan", str(col_count))
+        for size in first.xpath('./*[local-name()="cellSz"]'):
+            size.set("width", str(total_width))
         rendered_rows.append(row)
 
     for row in rendered_rows:
         tbl.append(row)
     tbl.set("rowCnt", str(len(rendered_rows)))
-    if col_count:
-        tbl.set("colCnt", str(col_count))
+    tbl.set("colCnt", str(col_count))
 
     rendered = etree.tostring(block, encoding="unicode")
     return renumber_block(rendered, next_id)
@@ -998,6 +1099,26 @@ def _load_asset_replacements(data: dict[str, Any], entries: list[tuple[zipfile.Z
             raise RuntimeError(f"asset replacement file not found: {replacement_path}")
         replacements[package_name] = replacement_path.read_bytes()
     return replacements
+
+
+def _merged_note_border(header: str, first_id: str, last_id: str) -> tuple[str, str]:
+    """첫 칸 테두리에 끝 칸의 오른쪽 선을 합친 borderFill 을 추가하고 새 번호를 돌려준다."""
+    fills = {
+        match.group(1): match.group(0)
+        for match in re.finditer(r'<hh:borderFill\b[^>]*?\sid="(\d+)".*?</hh:borderFill>', header, re.DOTALL)
+    }
+    right = re.compile(r"<hh:rightBorder\b[^>]*/>")
+    first, last = fills.get(first_id), fills.get(last_id)
+    if not first or not last or not right.search(first) or not right.search(last):
+        return header, first_id
+    new_id = str(max(int(value) for value in fills) + 1)
+    merged = right.sub(lambda _: right.search(last).group(0), first, count=1)
+    merged = re.sub(r'(\sid=")\d+(")', rf"\g<1>{new_id}\2", merged, count=1)
+    header = re.sub(
+        r'(<hh:borderFills\b[^>]*itemCnt=")(\d+)(")',
+        lambda m: m.group(1) + str(int(m.group(2)) + 1) + m.group(3), header, count=1,
+    )
+    return header.replace("</hh:borderFills>", merged + "</hh:borderFills>", 1), new_id
 
 
 def build(data: dict[str, Any], output: Path, template: Path) -> Path:
@@ -1259,6 +1380,25 @@ def build(data: dict[str, Any], output: Path, template: Path) -> Path:
     # text-start alignment used by one-page and multi-page templates.
     section = re.sub(r"<hp:p\b[^>]*>\s*<hp:run\b[^>]*>\s*<hp:t>.*?</hp:p>", update_para, section, flags=re.DOTALL)
 
+    # 표 열 정렬 자리표시자를 실제 paraPr 로 치환한다. 원형 칸의 문단 모양에서 정렬만 바꾼다.
+    for tag, horiz, base_id in sorted(set(re.findall(r"(__TBL_(LEFT|RIGHT|CENTER)_(\d+)__)", section))):
+        base_match = re.search(
+            rf'<hh:paraPr\b(?=[^>]*\sid="{base_id}")[^>]*>.*?</hh:paraPr>', header, re.DOTALL
+        )
+        if not base_match:
+            raise RuntimeError(f"table align base paraPr {base_id} not found")
+        max_para_id += 1
+        clone = re.sub(
+            r'(<hh:paraPr\b[^>]*\sid=")\d+(")', rf"\g<1>{max_para_id}\2", base_match.group(0), count=1
+        )
+        clone = re.sub(r'(<hh:align\b[^>]*horizontal=")\w+(")', rf"\g<1>{horiz}\2", clone, count=1)
+        additions.append(clone)
+        section = section.replace(tag, str(max_para_id))
+
+    for tag, first_id, last_id in sorted(set(re.findall(r"(__TBL_NOTE_(\d+)_(\d+)__)", section))):
+        header, merged_id = _merged_note_border(header, first_id, last_id)
+        section = section.replace(tag, merged_id)
+
     if additions:
         header = re.sub(
             r'<hh:paraProperties itemCnt="(\d+)">',
@@ -1278,7 +1418,7 @@ def build(data: dict[str, Any], output: Path, template: Path) -> Path:
             elif item.filename == "Contents/section0.xml":
                 data_bytes = section.encode("utf-8")
             elif item.filename == "Preview/PrvText.txt":
-                data_bytes = (normalize_text(str(data["title"])) + "\n" + normalize_text(str(data["summary"]))).encode("utf-8")
+                data_bytes = (normalize_text(str(data["title"])) + "\n" + normalize_text(str(data.get("summary") or ""))).encode("utf-8")
 
             if item.filename == "mimetype":
                 zout.writestr(item, data_bytes, compress_type=zipfile.ZIP_STORED)

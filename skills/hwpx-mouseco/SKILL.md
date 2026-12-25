@@ -126,6 +126,28 @@ python scripts/inspect_hwpx.py "templates\붙임1 보고서 양식_배포용_원
 python scripts/create_hwpx_report.py --input examples\public_ai_adoption_report.json --template "templates\붙임1 보고서 양식_배포용_원페이퍼.hwpx" --output output\report.hwpx
 ```
 
+표 넣기와 요약 상자 생략 (report JSON):
+
+```json
+{
+  "show_summary": false,
+  "tables": [
+    {
+      "after_heading": "1. 점검 결과",
+      "headers": ["구분", "점검 내용", "건수", "담당", "비고"],
+      "col_ratios": [1, 4, 1, 2, 1],
+      "align": ["center", "left", "right", "center", "center"],
+      "rows": [["문서", "오래된 안내문 확인", "12", "총무팀", ""]],
+      "note": "※ 건수는 가상 값임"
+    }
+  ]
+}
+```
+
+- 열 수는 `headers` 개수를 따릅니다. `col_ratios`는 열 너비 비율, `align`은 열별 정렬입니다.
+- `note`는 표 맨 아래에 전체 너비로 들어갑니다.
+- 요약이 필요 없으면 `summary`를 빼거나 `show_summary`를 `false`로 둡니다. 요약 상자까지 없어집니다.
+
 생성물 검증:
 
 ```powershell
