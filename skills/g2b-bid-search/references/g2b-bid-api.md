@@ -10,6 +10,7 @@
 - 용역: getBidPblancListInfoServc
 - 물품: getBidPblancListInfoThng
 - 공사: getBidPblancListInfoCnstwk
+- 공고명 검색: 위 이름 뒤에 PPSSrch를 붙이고 bidNtceNm을 넣는다
 
 ## Common parameters
 
@@ -20,6 +21,7 @@
 - inqryDiv: 1
 - inqryBgnDt: 조회 시작 일시, yyyyMMddHHmm
 - inqryEndDt: 조회 종료 일시, yyyyMMddHHmm
+- 조회 기간 한도: 달력 기준 7일. 넘으면 resultCode 07(입력범위값 초과 에러)이 온다(2026-12-25 확인)
 
 ## Useful fields
 

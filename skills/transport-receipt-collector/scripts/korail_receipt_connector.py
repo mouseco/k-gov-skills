@@ -54,7 +54,10 @@ def resolve_ktx_booking_helper() -> Path:
             return candidate
     checked = "\n".join(f"- {candidate}" for candidate in candidates)
     raise RuntimeError(
-        "KTX booking helper not found. Install the ktx-booking skill or set KGOV_KTX_BOOKING_HELPER to scripts/ktx_booking.py.\n"
+        "KTX 자동 조회에 필요한 ktx_booking.py가 없습니다. 이 파일은 공개 저장소에 들어 있지 않습니다.\n"
+        "대신 chrome-command --provider korail로 연 Chrome에서 직접 로그인해 영수증을 띄운 뒤 "
+        "capture-current --provider korail로 저장하거나, 코레일톡에서 저장한 영수증 이미지를 그대로 쓰세요.\n"
+        "직접 만든 helper가 있으면 KGOV_KTX_BOOKING_HELPER에 파일 경로를 지정하세요.\n"
         f"Checked:\n{checked}"
     )
 
@@ -522,6 +525,7 @@ def main() -> int:
 
     load_env_file(OPENCLAW_ENV_FILE)
     load_env_file(KSKILL_ENV_FILE)
+    resolve_ktx_booking_helper()  # 없으면 계정 안내보다 먼저 대체 방법을 알려 준다
     korail_id = os.environ.get("KSKILL_KTX_ID") or os.environ.get("KORAIL_ID")
     korail_pw = os.environ.get("KSKILL_KTX_PASS" + "WORD") or os.environ.get("KORAIL_PASS" + "WORD")
     if not korail_id or not korail_pw:
@@ -570,4 +574,7 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    try:
+        raise SystemExit(main())
+    except RuntimeError as exc:
+        raise SystemExit(f"ERROR: {exc}")

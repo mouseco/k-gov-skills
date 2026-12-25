@@ -50,7 +50,8 @@ Notes:
   - Default auth mode is idpw. The script loads KGOV_ENV_FILE or $HOME/.openclaw/.env by default.
   - Expected keys for hipass ID/PW: KGOV_HIPASS_ID and KGOV_HIPASS_PW.
   - Korail/SRT use existing booking credentials first: KTX/SRT account variables.
-  - Korail uses the bundled connector by default. Override with KGOV_KORAIL_CONNECTOR or --connector FILE when needed.
+  - Korail: sign in yourself in the Chrome window from chrome-command, open the receipt, then run capture-current.
+  - Korail collect-latest needs a ktx_booking.py helper that is not part of this public repository.
   - Relative --output-dir values are resolved from the shell's current directory for browser flows. The Korail connector is run from the k-gov-skills repository root: ${REPO_ROOT}.
   - Use --auth-mode session to reuse a browser session after signing in manually.
   - Use --headless for v2 no-window ID/PW runs. Headless does not support manual session login.
@@ -127,7 +128,7 @@ function defaultChromePath() {
 }
 
 function providerStartUrl(provider) {
-  if (provider === "korail") return "https://www.letskorail.com/";
+  if (provider === "korail") return "https://www.korail.com/";
   if (provider === "srt") return "https://etk.srail.kr/";
   return "https://www.hipass.co.kr/comm/lginpg.do";
 }
@@ -647,7 +648,6 @@ async function openSrtHistoryWithResults(page, credentials, args = {}) {
 function collectLatestKorailReceipt(args = {}) {
   const provider = normalizeProvider(args);
   if (provider !== "korail") throw new Error("collectLatestKorailReceipt supports --provider korail only.");
-  resolveTrainCredentials(provider, args);
   const connectorPath = args.connector || process.env.KGOV_KORAIL_CONNECTOR || path.join(__dirname, "korail_receipt_connector.py");
   const expandedConnectorPath = expandUserPath(connectorPath);
   const scriptPath = path.isAbsolute(expandedConnectorPath) ? path.normalize(expandedConnectorPath) : path.resolve(REPO_ROOT, expandedConnectorPath);
@@ -714,12 +714,25 @@ async function collectCurrentTrainReceipt(args = {}) {
   return { opened, captured };
 }
 
+// 영수증은 새 탭이나 팝업으로 열리는 일이 많다. 제목·본문에 '영수증'이 가장 많이 맞는 탭 중 마지막에 열린 탭을 고른다.
+async function findReceiptPage(browser) {
+  let best = null;
+  for (const page of browser.contexts().flatMap((context) => context.pages())) {
+    const score = await page.evaluate(() => {
+      const text = document.body ? document.body.innerText : "";
+      return (document.title.includes("영수증") ? 2 : 0) + (text.includes("영수증") ? 1 : 0);
+    }).catch(() => 0);
+    if (score > 0 && (!best || score >= best.score)) best = { page, score };
+  }
+  return best ? best.page : null;
+}
+
 async function captureCurrentReceipt(args = {}) {
   const provider = normalizeProvider(args);
   if (provider === "hipass") throw new Error("capture-current is for Korail/SRT browser-session providers. Use collect for hipass.");
   const browser = await connectToChrome({ cdpUrl: args.cdpUrl, headless: false });
   try {
-    const { page } = await getAutomationPage(browser);
+    const page = (await findReceiptPage(browser)) || (await getAutomationPage(browser)).page;
     await page.waitForLoadState("domcontentloaded", { timeout: 10000 }).catch(() => {});
     const outputDir = ensureDir(args.outputDir || path.join("outputs", "receipts", todayForFilename().slice(0, 7)));
     const baseName = safeFilePart(args.baseName || `${todayForFilename()}_${provider}_receipt`);

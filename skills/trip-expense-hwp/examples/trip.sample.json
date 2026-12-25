@@ -1,0 +1,11 @@
+{
+  "kind": "domestic",
+  "date": "2026-04-21",
+  "place": "서울 가상회의장",
+  "traveler": "홍길동",
+  "department": "가상기획부",
+  "purpose": "업무 협의회 참석",
+  "card_last4": "0000",
+  "outbound": {"label": "대전 → 서울", "path": "receipt_1_outbound.png"},
+  "inbound": {"label": "서울 → 대전", "path": "receipt_2_inbound.png"}
+}

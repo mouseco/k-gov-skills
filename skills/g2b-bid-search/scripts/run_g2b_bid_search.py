@@ -20,6 +20,8 @@ OPS = {
     "goods": ("getBidPblancListInfoThng", "물품"),
     "construction": ("getBidPblancListInfoCnstwk", "공사"),
 }
+# 나라장터는 한 번에 달력 기준 7일까지만 받는다(넘으면 07 입력범위값 초과 에러).
+MAX_WINDOW_DAYS = 7
 
 
 class G2BError(RuntimeError):
@@ -52,21 +54,38 @@ def get_service_key(args: argparse.Namespace) -> str:
     raise G2BError(f"{ENV_NAME} environment variable is missing")
 
 
-def ymdhm(value: dt.datetime) -> str:
-    return value.strftime("%Y%m%d%H%M")
+def parse_day(value: str) -> dt.date:
+    try:
+        return dt.datetime.strptime(value.replace("-", ""), "%Y%m%d").date()
+    except ValueError as exc:
+        raise G2BError(f"invalid date: {value} (use YYYY-MM-DD)") from exc
 
 
-def resolve_period(args: argparse.Namespace) -> tuple[str, str]:
+def resolve_period(args: argparse.Namespace) -> tuple[dt.date, dt.date]:
     if args.from_date or args.to_date:
         if not (args.from_date and args.to_date):
             raise G2BError("--from-date and --to-date must be used together")
-        return args.from_date.replace("-", "") + "0000", args.to_date.replace("-", "") + "2359"
-    now = dt.datetime.now()
-    start = now - dt.timedelta(days=args.days)
-    return ymdhm(start.replace(hour=0, minute=0)), ymdhm(now.replace(hour=23, minute=59))
+        start, end = parse_day(args.from_date), parse_day(args.to_date)
+        if start > end:
+            raise G2BError("--from-date must not be later than --to-date")
+        return start, end
+    if args.days < 1:
+        raise G2BError("--days must be 1 or more")
+    end = dt.date.today()
+    return end - dt.timedelta(days=args.days - 1), end
 
 
-def build_url(op: str, key: str, page: int, rows: int, start: str, end: str) -> str:
+def split_windows(start: dt.date, end: dt.date) -> list[tuple[str, str]]:
+    """기간을 최근부터 7일 이하로 나눈다. 조회 한도에 걸리면 오래된 구간이 빠진다."""
+    windows = []
+    while end >= start:
+        begin = max(start, end - dt.timedelta(days=MAX_WINDOW_DAYS - 1))
+        windows.append((begin.strftime("%Y%m%d0000"), end.strftime("%Y%m%d2359")))
+        end = begin - dt.timedelta(days=1)
+    return windows
+
+
+def build_url(op: str, key: str, page: int, rows: int, start: str, end: str, title: str = "") -> str:
     params = {
         "serviceKey": key,
         "pageNo": page,
@@ -76,7 +95,18 @@ def build_url(op: str, key: str, page: int, rows: int, start: str, end: str) -> 
         "inqryBgnDt": start,
         "inqryEndDt": end,
     }
+    if title:
+        op += "PPSSrch"
+        params["bidNtceNm"] = title
     return f"{BASE_URL}/{op}?{urllib.parse.urlencode(params)}"
+
+
+def response_parts(payload: Any) -> tuple[dict[str, Any], dict[str, Any]]:
+    """정상 응답은 response, 오류 응답은 nkoneps...ResponseError 아래에 header가 있다."""
+    for value in payload.values() if isinstance(payload, dict) else []:
+        if isinstance(value, dict) and isinstance(value.get("header"), dict):
+            return value["header"], value.get("body") or {}
+    return {}, {}
 
 
 def redact_url(url: str, key: str) -> str:
@@ -162,62 +192,85 @@ def match_query(item: dict[str, Any], query: str) -> bool:
 def search(args: argparse.Namespace) -> dict[str, Any]:
     key = get_service_key(args)
     start, end = resolve_period(args)
+    windows = split_windows(start, end)
+    title = args.query if args.scope == "title" else ""
     kind_keys = list(OPS) if args.kind == "all" else [args.kind]
     all_results: list[dict[str, Any]] = []
     calls: list[str] = []
     totals: dict[str, Any] = {}
 
     if min(args.page, args.max_pages, args.per_page) < 1 or args.limit < 0:
-        raise G2BError('invalid page, page size, page budget or display limit')
+        raise G2BError("invalid page, page size, page budget or display limit")
+    if args.page > 1 and len(windows) > 1:
+        raise G2BError(f"--page works only within {MAX_WINDOW_DAYS} days; raise --max-pages instead")
     coverage = {}
     for kind_key in kind_keys:
         op, label = OPS[kind_key]
-        seen = set()
+        collected = set()
         pages = 0
-        previous_total = None
-        stable = True
-        complete = False
-        for page in range(args.page, args.page + args.max_pages):
-            url = build_url(op, key, page, args.per_page, start, end)
-            calls.append(redact_url(url, key))
+        windows_done = 0
+        for window_start, window_end in windows:
             if args.dry_run:
-                break
-            payload = request_json(url, timeout=args.timeout)
-            response = payload.get("response") or {}
-            header = response.get("header") or {}
-            if str(header.get("resultCode")) != "00":
-                raise G2BError(f"{kind_key} API error: {header}")
-            body = response.get("body") or {}
-            totals[kind_key] = body.get("totalCount")
-            items = body.get("items") or []
-            if isinstance(items, dict):
-                items = [items]
-            pages += 1
-            raw_total = body.get('totalCount')
-            total = int(str(raw_total)) if str(raw_total).isdigit() else None
-            stable = stable and (pages == 1 or total == previous_total)
-            previous_total = total
-            before = len(seen)
-            for row in items:
-                identity = (row.get('bidNtceNo'), row.get('bidNtceOrd')) if row.get('bidNtceNo') else json.dumps(row,sort_keys=True)
-                if identity in seen: continue
-                seen.add(identity)
-                normalized = normalize_row(row, kind_key, label)
-                if match_query(normalized, args.query): all_results.append(normalized)
-            if total is not None and len(seen) >= total:
-                complete = stable and args.page == 1 and len(seen) == total
-                break
-            if len(seen) == before or not items: break
-        coverage[kind_key] = {'start_page':args.page,'pages':pages,'scanned':len(seen),'complete':complete}
+                calls.append(redact_url(build_url(op, key, args.page, args.per_page, window_start, window_end, title), key))
+                continue
+            seen = set()
+            first_total = None
+            stable = True
+            page = args.page
+            while pages < args.max_pages:
+                url = build_url(op, key, page, args.per_page, window_start, window_end, title)
+                calls.append(redact_url(url, key))
+                header, body = response_parts(request_json(url, timeout=args.timeout))
+                if str(header.get("resultCode")) != "00":
+                    message = header.get("resultMsg") or "응답에 결과 코드가 없음"
+                    raise G2BError(f"{label} 조회 실패 [{header.get('resultCode') or '?'}] {message}")
+                items = body.get("items") or []
+                if isinstance(items, dict):
+                    items = [items]
+                pages += 1
+                raw_total = body.get("totalCount")
+                total = int(str(raw_total)) if str(raw_total).isdigit() else None
+                if page == args.page:
+                    first_total = total
+                    totals[kind_key] = totals.get(kind_key, 0) + (total or 0)
+                stable = stable and total == first_total
+                before = len(seen)
+                for row in items:
+                    identity = (row.get("bidNtceNo"), row.get("bidNtceOrd")) if row.get("bidNtceNo") else json.dumps(row, sort_keys=True)
+                    if identity in seen:
+                        continue
+                    seen.add(identity)
+                    if identity in collected:
+                        continue
+                    collected.add(identity)
+                    normalized = normalize_row(row, kind_key, label)
+                    # 공고명 검색은 서버가 이미 걸렀으므로 여기서 다시 버리지 않는다.
+                    if title or match_query(normalized, args.query):
+                        all_results.append(normalized)
+                if total is not None and len(seen) >= total:
+                    windows_done += stable and args.page == 1 and len(seen) == total
+                    break
+                if len(seen) == before or not items:
+                    break
+                page += 1
+        coverage[kind_key] = {
+            "start_page": args.page,
+            "pages": pages,
+            "scanned": len(collected),
+            "windows": len(windows),
+            "windows_complete": windows_done,
+            "complete": windows_done == len(windows),
+        }
 
     all_results.sort(key=lambda item: item.get("bid_close") or item.get("posted_at") or "")
     matched = len(all_results)
     if args.limit:
         all_results = all_results[: args.limit]
     return {
-        "period": {"from": start, "to": end},
+        "period": {"from": start.isoformat(), "to": end.isoformat()},
         "kind": args.kind,
         "query": args.query,
+        "scope": args.scope,
         "total_counts": totals,
         "coverage": coverage, "complete": all(c['complete'] for c in coverage.values()),
         "scanned": sum(c['scanned'] for c in coverage.values()), "matched": matched, "displayed": len(all_results),
@@ -232,7 +285,7 @@ def as_text(result: dict[str, Any]) -> str:
         return "요청 URL:\n" + "\n".join(result["request_urls"])
     lines = [
         f"조회기간: {result['period']['from']} ~ {result['period']['to']}",
-        f"검색어: {result['query'] or '-'} / 유형: {result['kind']}",
+        f"검색어: {result['query'] or '-'} / 유형: {result['kind']} / 범위: {'공고명' if result['scope'] == 'title' else '공고명·기관·분류·첨부명'}",
         ('전체 조회' if result['complete'] else '일부 조회') + f" · 확인 {result['scanned']}건 / 일치 {result['matched']}건 / 표시 {result['displayed']}건",
         *(['일부 조회 범위에서 미발견'] if not result['complete'] and not result['matched'] else []),
     ]
@@ -263,13 +316,14 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     search_parser = sub.add_parser("search", help="search bid notices")
-    search_parser.add_argument("--query", default="", help="keyword filter applied to returned notice fields")
+    search_parser.add_argument("--query", default="", help="keyword to find")
+    search_parser.add_argument("--scope", choices=["title", "all"], default="title", help="title: server-side notice-name search; all: scan every notice and also match organizations, categories and attachments")
     search_parser.add_argument("--kind", choices=["service", "goods", "construction", "all"], default="service")
-    search_parser.add_argument("--days", type=int, default=7)
+    search_parser.add_argument("--days", type=int, default=7, help="last N days including today; long periods are split automatically")
     search_parser.add_argument("--from-date", help="YYYY-MM-DD")
     search_parser.add_argument("--to-date", help="YYYY-MM-DD")
     search_parser.add_argument("--page", type=int, default=1)
-    search_parser.add_argument("--max-pages", type=int, default=10, help="page budget per kind")
+    search_parser.add_argument("--max-pages", type=int, default=10, help="total page budget per kind")
     search_parser.add_argument("--per-page", type=int, default=100)
     search_parser.add_argument("--limit", type=int, default=10)
     search_parser.add_argument("--service-key", help="override service key; prefer NARAJANGTEO_SERVICE_KEY env")

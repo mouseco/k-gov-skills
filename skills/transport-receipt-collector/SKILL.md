@@ -25,7 +25,7 @@ metadata:
 
 - 하이패스 사용내역 영수증을 월별로 모아야 할 때
 - SRT 이용내역 영수증을 PNG로 저장해야 할 때
-- KTX/Korail 구입이력의 코레일톡 스타일 영수증 PNG와 redacted JSON을 저장해야 할 때
+- 사용자가 로그인해 띄운 KTX/Korail 영수증 화면을 PNG로 저장해야 할 때
 - 출장비 정산용 교통비 증빙을 한 스킬에서 provider별로 정리해야 할 때
 
 ## When not to use
@@ -43,8 +43,8 @@ metadata:
 | --- | --- | --- | --- |
 | `hipass-idpw-login` | v0.3 지원 | 로컬 실행 환경에서 읽은 계정 정보 | 추가 본인확인 없이 로그인 가능한 경우 자동 로그인 후 조회·저장 |
 | `hipass-browser-session` | 대체 방식 | 사용자가 직접 로그인한 Chrome 세션 재사용 | ID/PW 자동 로그인이 막힐 때 같은 Chrome 세션으로 조회·저장 |
-| `korail-local-connector` | v0.3 지원 | `ktx-booking` 스킬 helper + KTX 계정 환경변수 | 공개 저장소에는 내부 호출 세부사항을 두지 않고, `ktx-booking` helper를 사용하는 로컬/private connector로 영수증 PNG/JSON 저장 |
-| `korail-browser-session` | v0.2 대체 지원 | 사용자 직접 로그인 세션 | 코레일/KTX 웹 구입이력 영수증 화면을 PNG로 크롭 저장 |
+| `korail-local-connector` | 공개 저장소만으로는 실행 불가 | 사용자가 준비한 `ktx_booking.py` + KTX 계정 환경변수 | 구입이력 자동 조회와 영수증 PNG/JSON 저장 |
+| `korail-browser-session` | KTX 기본 방식 | 사용자 직접 로그인 세션 | 코레일/KTX 웹 구입이력 영수증 화면을 PNG로 크롭 저장 |
 | `srt-browser-session` | v0.3 지원 | 사용자 직접 로그인 세션 또는 로컬 계정 정보 | SRT 승차권 구입이력 영수증 화면을 PNG로 저장 |
 
 새 provider를 붙일 때는 아래 항목을 먼저 정한다.
@@ -88,7 +88,7 @@ outputs/receipts/2026-05/
 
 PNG 생성 우선순위:
 
-1. KTX/Korail은 `ktx-booking` 스킬을 먼저 설치하고, 그 helper를 사용하는 로컬/private connector에서 반환받은 공식 영수증 데이터로 확정된 v3 코레일톡 스타일 PNG를 렌더링한다.
+1. KTX/Korail은 사용자가 직접 저장한 영수증 이미지 또는 로그인한 Chrome의 영수증 화면을 PNG로 저장한다.
 2. 하이패스는 1건 기준으로 영수증 출력 화면의 사각형 영수증 영역만 PNG로 캡처한다.
 3. SRT는 영수증 화면의 본문 영역을 PNG로 저장한다.
 4. PDF만 확보된 경우 PDF 첫 페이지를 PNG로 렌더링한다.
@@ -133,10 +133,9 @@ node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs l
 node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs collect --provider hipass --start-date 2026-05-01 --end-date 2026-05-31 --row-index 1 --cdp-url http://127.0.0.1:9222 --output-dir outputs\receipts\2026-05
 ```
 
-KTX/SRT 자동 로그인 후 구입이력/영수증 화면 진입:
+SRT 자동 로그인 후 구입이력/영수증 화면 진입:
 
 ```powershell
-node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs open-history --provider korail --cdp-url http://127.0.0.1:9222
 node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs open-history --provider srt --cdp-url http://127.0.0.1:9222
 ```
 
@@ -153,38 +152,25 @@ SRT 자동 로그인 → 이용내역 조회 → 선택 행 영수증 PNG 저장
 node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs collect-latest --provider srt --start-date 2026-02-09 --end-date 2026-05-09 --row-index 1 --output-dir outputs\receipts\2026-05
 ```
 
-KTX/Korail `ktx-booking` helper 기반 영수증 저장:
+### KTX/Korail 영수증 저장
 
-KTX/Korail은 먼저 기본 connector와 help를 확인한다. 공개 저장소에는 실사용 `korail_receipt_connector.py`를 포함한다. `KGOV_KORAIL_CONNECTOR`는 개인 수정 connector를 쓸 때만 지정한다.
+공개 저장소만으로 되는 방법은 두 가지입니다. 둘 다 로그인과 본인확인은 사용자가 직접 합니다.
 
-```powershell
-cd C:\path\to\k-gov-skills
-Test-Path .\skills\transport-receipt-collector\scripts\korail_receipt_connector.py
-python .\skills\transport-receipt-collector\scripts\korail_receipt_connector.py --help
-```
+**방법 1. 코레일톡이나 코레일 홈페이지에서 직접 저장한 이미지 쓰기.** 가장 간단하며, 저장한 PNG/JPG를 `trip-expense-hwp`에 바로 넣을 수 있습니다.
 
-경로가 확인되면 목록 조회부터 실행한다.
+**방법 2. 로그인한 Chrome 화면을 PNG로 저장하기.**
 
 ```powershell
-node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs collect-latest --provider korail --start-date 2026-02-09 --end-date 2026-05-09 --list-only
+# 1) 출력된 명령을 실행해 전용 Chrome을 연다
+node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs chrome-command --provider korail --debugging-port 9222
+# 2) 그 창에서 직접 로그인하고 구입이력에서 영수증을 띄운다
+# 3) 영수증이 보이는 상태에서 저장한다
+node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs capture-current --provider korail --cdp-url http://127.0.0.1:9222 --output-dir outputs\receipts\2026-05 --base-name 2026-05-09_korail_outbound
 ```
 
-목록이 보이면 저장을 실행한다.
+여러 탭이 열려 있으면 '영수증'이 적힌 탭을 고릅니다. 결과의 `captureMode`가 `viewport-fallback`이면 영수증 영역을 찾지 못한 것이므로 PNG를 열어 보고 `--crop x,y,w,h`로 다시 저장합니다. 저장한 PNG의 날짜·구간·금액은 항상 눈으로 확인합니다.
 
-```powershell
-node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs collect-latest --provider korail --start-date 2026-02-09 --end-date 2026-05-09 --row-index 1 --output-dir outputs\receipts\2026-05
-```
-
-위 명령은 기본적으로 최종 확정된 코레일톡 스타일 영수증 PNG와 redacted JSON을 저장한다.
-
-- Korail 경로는 먼저 `ktx-booking` 스킬을 설치한 뒤, 기본 `korail_receipt_connector.py`가 그 helper를 불러 쓰는 방식으로 실행한다.
-- 공개 저장소에는 실제 계정값, 세션값, 승차권 토큰, 응답 원문을 저장하지 않는다.
-- 개인 수정 connector를 쓸 경우 `KGOV_KORAIL_CONNECTOR` 또는 `--connector`로 지정한다. 이 connector는 `--start-date`, `--end-date`, `--row-index`, `--output-dir`, `--list-only`, `--render-local` 인자를 처리하고 JSON 요약을 stdout으로 출력해야 한다.
-- `Korail connector not found`는 기본 connector 누락 또는 개인 connector 파일 경로 오류다.
-- `--output-dir` 상대경로가 헷갈리면 절대경로를 사용한다.
-- 정산 증빙의 기본 원칙은 **공식 영수증 데이터로 만든 코레일톡 스타일 영수증 PNG**를 산출하는 것이다.
-- 2026-05-11 실제 코레일톡 저장본 기준 검수로 `v3` 템플릿을 최종 기준으로 확정했다. 기준은 코레일톡 실제 저장본에서 QR 상단 영역을 제외한 짧은 영수증 본문 이미지다.
-- 기본 `collect-latest --provider korail` 실행은 `ktx-booking` helper 기반 connector가 `KGOV_KORAIL_CONNECTOR`로 설정된 경우 이 최종 템플릿 PNG를 생성한다. 데이터 점검만 할 때는 `--list-only` 또는 `--no-render-local`을 사용한다.
+**자동 조회(`collect-latest --provider korail`)는 공개 저장소만으로 실행되지 않습니다.** 로그인과 구입이력 조회를 맡는 `ktx_booking.py`가 여기에 없기 때문입니다. `PatchedKorail` 클래스를 제공하는 자신의 파일이 있을 때만 `KGOV_KTX_BOOKING_HELPER`에 경로를 지정하거나, 별도 connector를 `KGOV_KORAIL_CONNECTOR`로 지정합니다.
 
 자동 로그인부터 현재 화면 캡처까지 한 번에 시도:
 
@@ -223,7 +209,7 @@ node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs c
 provider별로 가능한 자동 로그인 경로를 먼저 사용한다.
 
 - 하이패스는 기본적으로 저장된 로컬 계정 정보로 자동 로그인을 시도한다.
-- KTX/SRT는 기존 예매 스킬과 같은 로컬 계정 환경변수로 자동 로그인한다.
+- SRT는 로컬 계정 환경변수로 자동 로그인하고, KTX는 사용자가 전용 Chrome에서 직접 로그인한다.
 - 세션 만료나 추가 본인확인 화면이 나오면 자동화를 중단하고 사유를 남긴다.
 
 하이패스 상세 절차가 필요하면 `references/hipass.md`를 읽는다.

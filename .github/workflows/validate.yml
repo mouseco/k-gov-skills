@@ -26,6 +26,9 @@ jobs:
       - name: Validate skill metadata and public safety
         run: python3 scripts/validate_skills.py
 
+      - name: Install test dependencies
+        run: python3 -m pip install "lxml>=5" "pillow>=11"
+
       - name: Run repository unit tests
         run: python3 -m unittest discover -s tests -p "test_*.py"
 

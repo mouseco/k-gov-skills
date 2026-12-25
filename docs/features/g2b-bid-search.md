@@ -21,6 +21,8 @@ g2b-bid-search는 나라장터 입찰공고 Open API로 용역·물품·공사 �
 
     python -X utf8 skills\\g2b-bid-search\\scripts\\run_g2b_bid_search.py search --query "인공지능" --text
 
+나라장터는 한 번에 7일까지만 조회됩니다. 더 긴 기간은 7일씩 나눠 자동으로 조회합니다.
+
 최근 14일 용역 검색:
 
     python -X utf8 skills\\g2b-bid-search\\scripts\\run_g2b_bid_search.py search --query "정보화" --kind service --days 14 --text
@@ -28,6 +30,10 @@ g2b-bid-search는 나라장터 입찰공고 Open API로 용역·물품·공사 �
 용역·물품·공사 전체 검색:
 
     python -X utf8 skills\\g2b-bid-search\\scripts\\run_g2b_bid_search.py search --query "AI" --kind all --limit 10 --text
+
+기본 검색은 공고명만 찾습니다. 기관명·분류명·첨부파일명까지 찾으려면 전체 공고를 훑는 방식을 씁니다:
+
+    python -X utf8 skills\\g2b-bid-search\\scripts\\run_g2b_bid_search.py search --query "교육청" --scope all --days 1 --per-page 999 --text
 
 ## 인증
 

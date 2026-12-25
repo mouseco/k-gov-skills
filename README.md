@@ -28,7 +28,7 @@ npx skills add mouseco/k-gov-skills --skill html-deck --skill transport-receipt-
 
 - `html-deck`: 이 발표자료와 안내문·포스터·한 장 보고서를 만든 HTML 덱 스킬 (화면 검증에 Python 3.10 이상과 Playwright 필요)
 - `trip-expense-hwp`: 승차권·영수증·사진을 모아 출장 증빙을 한글 파일로 정리하는 스킬
-- `transport-receipt-collector`: 출장 증빙 스킬이 함께 쓰는 교통 영수증 수집 스킬 (반드시 같이 설치)
+- `transport-receipt-collector`: 출장 증빙 스킬이 함께 쓰는 교통 영수증 수집 스킬 (KTX는 직접 로그인해 영수증을 띄운 뒤 화면을 저장)
 
 설치 후에는 에이전트를 새 세션으로 시작하고, 스킬 이름으로 작업을 요청하세요. 자세한 설치법은 [설치 가이드](docs/install.md)를 보세요.
 
@@ -58,8 +58,8 @@ npx skills add mouseco/k-gov-skills --skill html-deck --skill transport-receipt-
 | 분야·이슈 심층조사 | `deep-research-pro` | 낯선 분야를 탐색하고 발견한 단서를 따라 원문을 조사해 설명한다. 대안 선택이 필요하면 판단 브리프를 작성한다 | 불필요(비공개 자료는 사용자 제공 필요) | [심층 리서치 가이드](docs/features/deep-research-pro.md) |
 | HWPX 보고서 생성 | `hwpx-mouseco` | 공개 배포용 HWPX 템플릿을 분석하고 원페이퍼·다중페이퍼·장문 보고서 생성·검증 | 템플릿/보고서 JSON 필요 | [HWPX 보고서 생성 가이드](docs/features/hwpx-mouseco.md) |
 | 회의록 PDF 작성 | `gov-meeting-minutes` | 회의 메모·ClovaNote 전사를 1쪽 회의록과 상세 발언록이 포함된 공문서형 PDF로 정리 | 회의 메모/전사 필요 | [회의록 PDF 작성 가이드](docs/features/gov-meeting-minutes.md) |
-| 교통비 증빙 수집 | `transport-receipt-collector` | 출장·여비 정산용 하이패스·SRT·KTX/Korail 영수증을 PDF/PNG/JSON 산출물로 정리 | provider별 로컬 계정 정보 필요. KTX/Korail은 `ktx-booking` 스킬 설치 후 기본 `korail_receipt_connector.py` 사용 | [교통비 증빙 수집 가이드](docs/features/transport-receipt-collector.md) |
-| 출장증빙 HWP 작성 | `trip-expense-hwp` | 출장비 정산서 HWP와 교통 영수증 PNG/PDF를 검증 가능한 ZIP 패키지로 정리 | **`transport-receipt-collector` 설치 필수**. 출장 정보와 영수증 파일 필요 | [출장증빙 HWP 작성 가이드](docs/features/trip-expense-hwp.md) |
+| 교통비 증빙 수집 | `transport-receipt-collector` | 출장·여비 정산용 하이패스·SRT·KTX/Korail 영수증을 PDF/PNG/JSON 산출물로 정리 | provider별 로컬 계정 정보 필요. KTX/Korail은 직접 로그인 후 영수증 화면 저장 | [교통비 증빙 수집 가이드](docs/features/transport-receipt-collector.md) |
+| 출장증빙 HWP 작성 | `trip-expense-hwp` | 출장 정보와 왕복 영수증을 공개 양식에 채우고 한글 파일로 저장 | **`transport-receipt-collector` 설치 필수**. 출장 정보와 영수증 파일 필요 | [출장증빙 HWP 작성 가이드](docs/features/trip-expense-hwp.md) |
 | HTML 발표자료 제작 | `html-deck` | 인터넷 없이 열리는 한 파일 HTML 발표자료(기관 발표·강의 덱·모션 장표·편집 모드)를 만들고 해상도별 화면을 검증 | 원고·자료 필요. Python·Playwright | [HTML 발표자료 제작 가이드](docs/features/html-deck.md) |
 | ALIO 기관별 공시 상세 확인 | `alio` | ALIO 기관별 공시에서 공공기관별 일반현황·임직원·임원·재무·주요사업 등 상세 공시를 확인해 근거 메모로 정리 | 불필요 | [ALIO 기관별 공시 상세 확인 가이드](docs/features/alio.md) |
 | HWP/HWPX 문서 읽기·변환 | `read-hwp` | HWP/HWPX/HWPML 문서를 Markdown/JSON으로 변환해 ALIO 내부규정·공시 첨부문서를 읽고 조항을 확인 | 문서 파일 필요 | [HWP/HWPX 문서 읽기·변환 가이드](docs/features/read-hwp.md) |

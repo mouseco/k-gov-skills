@@ -27,7 +27,7 @@ def final_name(spec):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--spec', required=True)
-    ap.add_argument('--hwpx', required=True, help='fill_new_hwpx.py로 만든 HWPX')
+    ap.add_argument('--hwpx', required=True, help='fill_trip_hwpx.py로 만든 HWPX')
     ap.add_argument('--out-dir', help='기본: HWPX와 같은 폴더')
     a = ap.parse_args()
     spec = json.loads(Path(a.spec).read_text(encoding='utf-8'))

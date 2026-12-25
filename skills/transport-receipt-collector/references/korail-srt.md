@@ -5,7 +5,8 @@ This public note intentionally avoids listing internal Korail mobile URLs, endpo
 ## Scope
 
 - SRT: automate the public purchase-history/receipt page where account login and additional verification are permitted by the user.
-- KTX/Korail: install the `ktx-booking` skill first, point `KGOV_KORAIL_CONNECTOR` to a local receipt connector that uses that skill's helper, then save a KorailTalk-style receipt PNG and redacted JSON.
+- KTX/Korail: the user signs in and opens the receipt in Chrome, then `capture-current` saves it as PNG. An image the user saved from KorailTalk works too.
+- Automatic KTX history lookup needs a `ktx_booking.py` helper that is **not** in this public repository. The connector notes below apply only to users who bring their own.
 
 ## Public boundary
 
@@ -17,11 +18,11 @@ Do not publish:
 - Captured request/response payloads
 - Ticket tokens, card numbers, approval numbers, account identifiers, or authentication material
 
-The public repository may document the workflow shape and connector contract, but not Korail internal endpoint/request details. The expected private connector should reuse the helper shipped with the `ktx-booking` skill.
+The public repository may document the workflow shape and connector contract, but not Korail internal endpoint/request details.
 
 ## Connector contract
 
-A Korail local connector should normally import or otherwise reuse the `ktx-booking` skill helper. It should:
+A Korail local connector should:
 
 1. Authenticate using local account configuration.
 2. Query the requested date range.
@@ -45,7 +46,7 @@ Expected stdout shape:
 }
 ```
 
-The public repository includes `scripts/korail_receipt_connector.py` as the default Korail receipt connector. It reuses the installed `ktx-booking` helper, queries Korail purchase-history receipt data, saves redacted JSON, and renders a KorailTalk-style PNG when `--render-local` is enabled.
+The public repository includes `scripts/korail_receipt_connector.py` as the default Korail receipt connector. It loads the `ktx_booking.py` file named by `KGOV_KTX_BOOKING_HELPER`, queries Korail purchase-history receipt data, saves redacted JSON, and renders a KorailTalk-style PNG when `--render-local` is enabled.
 
 Check the bundled connector first:
 

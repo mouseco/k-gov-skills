@@ -9,8 +9,8 @@
 - 출장비 정산서 HWP 템플릿 복사
 - 출장일자, 장소, 출장자, 출장사유, 예산 항목 등 필드 정리
 - KTX/SRT/하이패스 영수증 PNG/PDF와 연계
-- HWP 내부 영수증 이미지 슬롯 교체 절차 안내
-- 외부 PNG와 HWP 내부 이미지 stream의 SHA256 일치 여부 검증
+- 가는 편·오는 편 영수증을 각각의 칸에 비율대로 삽입
+- 칸별 글과 영수증 연결, 원본 이미지 일치 여부 자동 검증
 - 최종 HWP와 영수증 파일을 ZIP으로 패키징
 
 ## 먼저 알아둘 점
@@ -39,46 +39,33 @@
 - 취소 금액
 - 수수료 자비부담 여부
 
-## 기본 템플릿
+## 만들기
 
-```text
-skills/trip-expense-hwp/references/trip_sample_public.hwp
+공개 양식은 `templates/trip_form_public.hwpx`(가상 기관)입니다. 원본은 고치지 않고 스크립트가 새 파일을 만듭니다. 경로는 스킬 폴더 기준입니다.
+
+```bash
+# 1) examples/trip.sample.json을 작업 폴더로 복사해 값을 채운다
+# 2) 양식을 채운다
+uv run --with lxml --with pillow python scripts/fill_trip_hwpx.py --spec <작업폴더>/trip.json --output <작업폴더>/출장증빙.hwpx
+# 3) 제출용 HWP로 바꾼다 (Windows와 한컴오피스 필요)
+uv run --with olefile python scripts/make_final_hwp.py --spec <작업폴더>/trip.json --hwpx <작업폴더>/출장증빙.hwpx
 ```
 
-원본은 직접 수정하지 않고, 작업 폴더로 복사한 뒤 수정합니다.
+한컴오피스가 없으면 2)의 HWPX까지 만들어 사용할 수 있습니다.
+
+입력 항목은 `SKILL.md`의 Field model 표에 있습니다.
 
 ## 영수증 수집
 
 교통 영수증은 **필수 선행 스킬인 `transport-receipt-collector`**를 사용합니다. 이 스킬이 설치되어 있지 않으면 KTX/SRT/하이패스 영수증 자동 수집 단계는 진행하지 않습니다.
 
-예시:
+KTX는 코레일톡에서 저장한 이미지를 쓰거나, 직접 로그인해 띄운 영수증 화면을 저장합니다. 방법은 [교통비 증빙 수집 가이드](transport-receipt-collector.md#ktxkorail)에 있습니다.
 
-```powershell
-node skills\transport-receipt-collector\scripts\collect_transport_receipts.cjs collect-latest --provider korail --start-date 2026-05-01 --end-date 2026-05-31 --row-index 1 --output-dir outputs\receipts\2026-05
-```
+SRT와 하이패스는 수집기의 자동 조회를 쓸 수 있습니다.
 
-SRT나 하이패스도 같은 collector의 provider를 사용합니다.
+## 검증
 
-## HWP 이미지 검증
-
-HWP 내부에 들어간 영수증 이미지와 제출용 PNG가 같은지 해시로 확인합니다. 파일명이나 육안 확인만으로는 완료 처리하지 않습니다.
-
-```python
-from pathlib import Path
-import hashlib
-import olefile
-
-checks = [
-    (Path(r"<receipt_1_outbound.png>"), ["BinData", "BIN0001.png"]),
-    (Path(r"<receipt_2_inbound.png>"), ["BinData", "BIN0002.png"]),
-]
-hwp = Path(r"<final.hwp>")
-with olefile.OleFileIO(str(hwp)) as ole:
-    for png, stream in checks:
-        source = png.read_bytes()
-        embedded = ole.openstream(stream).read().rstrip(b"\x00")
-        assert hashlib.sha256(source).hexdigest() == hashlib.sha256(embedded).hexdigest(), (png, stream)
-```
+채우기 스크립트가 칸별 글, 영수증이 들어간 칸, 원본 이미지와의 SHA256 일치를 검사하고 어긋나면 오류로 끝납니다. 한 쪽에 들어가는지, 글이나 영수증이 잘리지 않았는지는 최종 파일을 열어 확인합니다.
 
 ## 결과물 구조
 

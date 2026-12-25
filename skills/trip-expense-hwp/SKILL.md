@@ -14,14 +14,13 @@ metadata:
 
 출장·여비 정산에 필요한 출장증빙 HWP와 영수증 파일 묶음을 만든다. 사용자는 출장일, 출장지, 출장사유, 식비 차감 여부, 교통편을 알려 주고, 스킬은 템플릿 복사, 필드 채우기, 영수증 이미지 연결, 최종 검증 절차를 안내한다.
 
-**필수 선행 스킬:** `transport-receipt-collector`가 설치되어 있어야 한다. 이 스킬은 영수증 수집을 직접 구현하지 않고, KTX/SRT/하이패스 영수증 수집은 `transport-receipt-collector`에 위임한다.
+**함께 쓰는 스킬:** 영수증을 새로 수집하려면 `transport-receipt-collector`가 필요하다. 이미 영수증 이미지가 있으면 이 스킬만으로 된다. 이 스킬은 영수증 수집을 직접 구현하지 않고, KTX/SRT/하이패스 영수증 수집은 `transport-receipt-collector`에 위임한다.
 
 ## When to use
 
 - 출장증빙자료 또는 출장비 정산서 HWP를 만들어야 할 때
 - KTX/SRT/하이패스 영수증 PNG를 출장서류와 함께 묶어야 할 때
 - 출장일자, 출장지, 출장사유, 식비 차감 여부를 정리해 정산용 문서를 준비해야 할 때
-- 기존 출장비 정산서 템플릿의 영수증 이미지 슬롯을 교체해야 할 때
 
 ## When not to use
 
@@ -32,27 +31,23 @@ metadata:
 
 ## Linked skills
 
-- `transport-receipt-collector` **필수**: KTX/SRT/하이패스 영수증 PDF/PNG 수집
+- `transport-receipt-collector` (영수증 수집 시 필요): KTX/SRT/하이패스 영수증 PDF/PNG 수집
 - `read-hwp`: HWP/HWPX 텍스트 확인과 필드 검증
-- `rhwp-edit`: HWP 필드 수정과 이미지 스트림 교체
 - `hwpx-mouseco` 또는 HWPX 계열 스킬: 템플릿/프로파일 관리 원칙 참고
 
-## Source template
+## 만들기
 
-공개 배포용 기본 템플릿:
+공개 양식은 `templates/trip_form_public.hwpx`(가상 기관)다. 원본은 고치지 않고 스크립트가 새 파일을 만든다. 경로는 이 스킬 폴더 기준이다.
 
-```text
-skills/trip-expense-hwp/references/trip_sample_public.hwp
+```bash
+# 1) examples/trip.sample.json을 작업 폴더로 복사해 값을 채운다
+# 2) 양식을 채운다
+uv run --with lxml --with pillow python scripts/fill_trip_hwpx.py --spec <작업폴더>/trip.json --output <작업폴더>/출장증빙.hwpx
+# 3) 제출용 HWP로 바꾼다 (Windows와 한컴오피스 필요)
+uv run --with olefile python scripts/make_final_hwp.py --spec <작업폴더>/trip.json --hwpx <작업폴더>/출장증빙.hwpx
 ```
 
-절대 원본 템플릿을 직접 수정하지 않는다. 항상 작업 폴더로 복사한 뒤 수정한다.
-
-권장 작업 위치:
-
-```text
-tmp/trip-expense-hwp/YYYY-MM-DD-<slug>/
-outputs/trip-expense/YYYY-MM/
-```
+한컴오피스가 없으면 2)의 HWPX까지 만들어 전달하고, HWP 변환은 못 했다고 알린다.
 
 ## Required input
 
@@ -86,40 +81,21 @@ outputs/trip-expense/YYYY-MM/
 
 ## Field model
 
-사용자 입력을 아래 구조로 정규화한다.
+| 키 | 뜻 | 필수·기본값 |
+| --- | --- | --- |
+| `kind` | `domestic`(국내출장) 또는 `training`(연수). 최종 파일명에 쓴다 | 필수 |
+| `date`, `end_date` | `YYYY-MM-DD`. 하루 출장이면 `end_date` 생략 | `date` 필수 |
+| `place`, `traveler`, `department`, `purpose` | 장소, 출장자, 부서, 사유 | 필수 |
+| `budget_item` | 예산 항목 | `국내여비` |
+| `card_last4` | 사용카드 뒤 4자리 | 빈칸 |
+| `companion` | 동행자 해당 여부 | `false` |
+| `personal_card_transport`, `personal_card_lodging` | 교통비·숙박비 개인카드 사용 | `false` |
+| `personal_vehicle`, `company_vehicle` | 개인차량·회사차량 사용 | `false` |
+| `meal_deduction`, `provided_meal_count`, `related_document_no` | 식비차감 필요 여부, 제공 횟수, 관련문서 번호 | `false`, `0`, `-` |
+| `ticket_cancelled`, `cancel_amount`, `cancel_fee_self_paid` | 승차권 취소, 금액, 수수료 자비부담 | `false`, `-`, `false` |
+| `outbound`, `inbound` | 가는 편·오는 편 영수증 `{"label": "대전 → 서울", "path": "a.png"}` | 없으면 칸을 비움 |
 
-```json
-{
-  "trip_date": "YYYY-MM-DD",
-  "destination_place": "",
-  "destination_region": "",
-  "destination_station": "",
-  "traveler": "",
-  "department": "",
-  "business_purpose": "",
-  "budget_item": "국내여비",
-  "card_last4": "",
-  "companion": "",
-  "transport_refund": {
-    "personal_card_transport": "",
-    "personal_card_lodging": "",
-    "personal_vehicle": ""
-  },
-  "deduction": {
-    "company_vehicle": "",
-    "meal_deduction_required": "",
-    "provided_meal_count": "",
-    "related_document_no": ""
-  },
-  "ticket_cancel": {
-    "cancel_required": "",
-    "cancel_amount": "",
-    "fee_self_paid": ""
-  },
-  "receipt_labels": [],
-  "receipt_images": []
-}
-```
+영수증 경로는 JSON 파일 위치 기준이며 PNG와 JPG만 받는다. 모르는 키나 빠진 필수값이 있으면 문서를 만들지 않고 멈춘다. 기본값으로 채운 항목은 사용자에게 알린다. 동행자의 임원·본부장 구분은 한글에서 직접 표시한다.
 
 ## Destination station inference
 
@@ -139,7 +115,7 @@ outputs/trip-expense/YYYY-MM/
 
 교통 영수증은 **필수 선행 스킬인 `transport-receipt-collector`**를 사용한다. 설치되어 있지 않으면 영수증 자동 수집 단계는 진행하지 않는다.
 
-- KTX/Korail: `collect-latest --provider korail`
+- KTX/Korail: 코레일톡에서 저장한 영수증 이미지, 또는 직접 로그인해 띄운 화면을 `capture-current --provider korail`로 저장
 - SRT: `collect-latest --provider srt`
 - 하이패스: `collect --provider hipass`
 
@@ -158,73 +134,19 @@ receipt_2_inbound.png
 receipt_3_local_transport.png
 ```
 
-## Editing strategy
+## 검증
 
-1. 원본 템플릿을 작업 폴더로 복사한다.
-2. `read-hwp` 또는 HWP 분석 도구로 현재 텍스트와 필드 위치를 확인한다.
-3. 안정적인 라벨 앵커를 기준으로 값 셀을 수정한다.
-4. 영수증 이미지는 기존 이미지 슬롯 교체를 우선한다.
-5. 최종 HWP를 다시 읽어 주요 필드가 바뀌었는지 확인한다.
-6. 영수증 PNG와 HWP 내부 `BinData` 이미지가 같은지 해시로 검증한다.
+`fill_trip_hwpx.py`는 저장한 파일을 다시 열어 모든 칸의 글, 왕복 영수증이 각자 제 칸에 연결됐는지, 넣은 그림과 원본의 SHA256이 같은지 확인한다. 어긋나면 오류로 끝난다.
 
-수정 대상 라벨 예시:
+마지막으로 최종 파일을 열어 다음을 눈으로 확인한다.
 
-- 출장일자
-- 장 소
-- 출장자
-- 출장사유
-- 예산 항목
-- 사용카드 뒤 4자리
-- 식비차감 필요여부
-- 제공 횟수
-- 관련문서 번호
-- 승차권 취소여부
-- 취소 금액
-- 수수료 자비부담
-- 관련 영수증
+- 한 쪽에 들어가고 글과 영수증이 잘리지 않았는가
+- 영수증의 날짜·구간·금액이 출장 정보와 맞는가
+- `empty_receipts`에 나온 칸이 정말 영수증이 없는 편인가
 
-## Image rule
+## 다른 기관 양식을 쓸 때
 
-HWP 이미지 삽입은 깨지기 쉽다. 가장 안전한 방식은 템플릿에 이미 있는 영수증 이미지 슬롯을 교체하는 것이다.
-
-- 최선: 기존 영수증 이미지 placeholder 교체
-- 가능: 고정 크기 빈 이미지 박스가 있는 공개 템플릿 사용
-- 피할 것: 매번 새 floating image를 병합 셀에 삽입
-
-현재 공개 템플릿은 영수증 이미지 슬롯이 `BinData/BIN0001.png`, `BinData/BIN0002.png` 형태일 수 있다. 실제 파일마다 stream 이름은 다를 수 있으므로 작업 전 반드시 확인한다.
-
-`olefile.write_stream`을 사용할 때는 기존 stream과 byte length 제약이 있을 수 있다. 새 PNG가 짧으면 trailing null padding을 붙이고, 길면 PNG 크기나 압축을 조정한다.
-
-## Mandatory receipt consistency check
-
-패키징 전, HWP에 들어간 영수증 이미지와 함께 제출할 PNG가 같은지 SHA256으로 검증한다.
-
-검증 규칙:
-
-1. 원본 영수증 PNG bytes를 읽는다.
-2. HWP `BinData` stream bytes를 읽는다.
-3. HWP stream의 trailing null만 제거한다.
-4. 두 SHA256이 같은지 비교한다.
-5. 다르면 패키징하지 말고 이미지 교체부터 다시 한다.
-
-예시:
-
-```python
-from pathlib import Path
-import hashlib
-import olefile
-
-checks = [
-    (Path(r"<receipt_1_outbound.png>"), ["BinData", "BIN0001.png"]),
-    (Path(r"<receipt_2_inbound.png>"), ["BinData", "BIN0002.png"]),
-]
-hwp = Path(r"<final.hwp>")
-with olefile.OleFileIO(str(hwp)) as ole:
-    for png, stream in checks:
-        source = png.read_bytes()
-        embedded = ole.openstream(stream).read().rstrip(b"\x00")
-        assert hashlib.sha256(source).hexdigest() == hashlib.sha256(embedded).hexdigest(), (png, stream)
-```
+이 스크립트는 공개 양식 전용이다. 소속 기관 양식은 HWPX로 저장한 뒤 칸 주소를 확인해 `TEMPLATE`, `CELLS`, `SLOTS`를 맞춘 사본을 만들어 쓴다. 기관 양식은 공개 저장소에 올리지 않는다.
 
 ## Packaging
 
@@ -240,12 +162,7 @@ outputs/trip-expense/YYYY-MM/
 
 최종 HWP 파일명은 `YYMMDD_국내출장 정산 신청서(출장자명).hwp`로 한다. 연수여비는 `YYMMDD_연수여비 정산 신청서(출장자명).hwp`, 여러 날이면 시작일을 쓴다. 예: `261211_국내출장 정산 신청서(홍길동).hwp`.
 
-HWPX 양식으로 작업했다면 한컴 COM으로 진짜 HWP를 저장한다. 확장자만 바꾸지 않는다.
-
-```bash
-uv run --with olefile python skills/trip-expense-hwp/scripts/make_final_hwp.py \
-  --spec <spec.json: kind(domestic|training), date, traveler> --hwpx <완성.hwpx>
-```
+`make_final_hwp.py`는 한컴 COM으로 진짜 HWP를 저장한다. 확장자만 바꾸지 않는다.
 
 스크립트는 같은 이름 파일을 덮어쓰지 않고, 변환 후 HWP 안의 그림 수가 HWPX보다 적으면 실패로 처리한다. Windows와 한컴오피스가 필요하다.
 
@@ -272,7 +189,7 @@ ZIP은 HWP 이미지 교체와 해시 검증이 끝난 뒤 마지막에 다시 �
 - 최종 HWP가 `outputs/trip-expense/YYYY-MM/`에 있다.
 - 필요한 영수증 PNG/PDF가 있거나 blocker가 명확하다.
 - 주요 필드를 최종 HWP에서 다시 확인했다.
-- HWP 내부 영수증 이미지와 외부 PNG의 SHA256이 일치한다.
+- 채우기 스크립트의 영수증 연결·SHA256 검증이 통과했다.
 - ZIP은 마지막 HWP 이미지 교체 후 새로 만들었다.
 - 메일 발송은 사용자 승인 범위 안에서 처리했다.
 

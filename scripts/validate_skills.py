@@ -108,7 +108,7 @@ def validate_python(errors):
 
 def validate_hwpx(errors):
     required = {"mimetype", "Contents/header.xml", "Contents/content.hpf"}
-    for path in (SKILLS / "hwpx-mouseco" / "templates").glob("*.hwpx"):
+    for path in SKILLS.glob("*/templates/*.hwpx"):
         try:
             with zipfile.ZipFile(path) as zf:
                 names = set(zf.namelist())
