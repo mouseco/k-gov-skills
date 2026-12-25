@@ -40,8 +40,9 @@ metadata:
 ## Prerequisites
 
 - Python 3.9+ (stdlib only, 외부 패키지 없음)
-- 일반 `search`/`meta`/`data`: `k-skill-proxy`의 KOSIS route가 있는 hosted/self-host 프록시에 접근 가능할 것
-- `bigdata` 또는 `--direct`: KOSIS Open API 인증키 (무료, https://kosis.kr/openapi/ 에서 회원가입 후 활용신청)
+- 권장: KOSIS Open API 인증키 (무료, https://kosis.kr/openapi/ 에서 회원가입 후 활용신청). 키가 있으면 KOSIS에 바로 조회한다.
+- 키가 없을 때: 일반 `search`/`meta`/`data`는 공개 중계 서버 `k-skill-proxy`로 조회한다. 외부 서버라 응답하지 않을 때가 있다.
+- `bigdata`는 인증키가 꼭 필요하다.
 
 ```bash
 python3 kosis-stats/scripts/run_kosis_stats.py --help
@@ -49,13 +50,13 @@ python3 kosis-stats/scripts/run_kosis_stats.py --help
 
 ## Required environment variables
 
-- 일반 `search`/`meta`/`data`: 없음. 기본 hosted `https://k-skill-proxy.nomadamas.org` 를 사용한다.
-- `KSKILL_PROXY_BASE_URL` — self-host·별도 프록시를 쓸 때만 설정. 비우면 기본 hosted proxy를 사용한다.
-- `KSKILL_KOSIS_API_KEY` — `bigdata` 또는 `--direct`로 KOSIS를 직접 호출할 때만 필요하다.
+- `KSKILL_KOSIS_API_KEY` — 권장. 있으면 KOSIS 직접 조회가 기본이고, 연결 실패·시간 초과·HTTP 5xx일 때만 중계 서버로 한 번 더 시도한다. `bigdata`와 `--direct`에는 필수다.
+- `KSKILL_PROXY_BASE_URL` — self-host·별도 프록시를 쓸 때만 설정. 설정하면 키가 있어도 그 프록시를 쓴다. `off`면 중계 서버를 쓰지 않는다.
+- 둘 다 없으면 `https://k-skill-proxy.nomadamas.org` 를 사용한다.
 
 발급 절차와 호출 한도, 에러 코드 등 자세한 내용은 [`references/kosis-openapi-guide.md`](references/kosis-openapi-guide.md) 참고.
 
-### Credential resolution order (`bigdata` 또는 `--direct` 전용)
+### Credential resolution order
 
 1. **이미 환경변수에 있으면** 그대로 사용한다.
 2. **에이전트가 자체 secret vault(1Password CLI, Bitwarden CLI, macOS Keychain 등)를 사용 중이면** 거기서 꺼내 환경변수로 주입해도 된다.
@@ -63,7 +64,7 @@ python3 kosis-stats/scripts/run_kosis_stats.py --help
 4. **아무것도 없으면** 유저에게 물어서 2 또는 3에 저장한다.
 
 기본 경로에 저장하는 것은 fallback일 뿐, 강제가 아니다.
-일반 조회 helper는 proxy URL만 읽고, KOSIS 인증키는 proxy 서버에서만 주입한다. `bigdata`/`--direct` 호출만 `KSKILL_KOSIS_API_KEY` 환경변수와 위 secrets 파일을 읽는다.
+helper는 `KSKILL_KOSIS_API_KEY` 환경변수와 위 secrets 파일을 차례로 읽는다. 사용자 키는 `kosis.kr`에만 보내고 중계 서버에는 보내지 않는다.
 
 ## Inputs
 
@@ -76,7 +77,8 @@ python3 kosis-stats/scripts/run_kosis_stats.py --help
 - `--dry-run`: 인증키 없이 요청 URL/파라미터만 출력
 - `--timeout N`: HTTP 타임아웃 초 단위 (기본 30)
 - `--proxy-base-url URL`: 기본 hosted proxy 대신 self-host/alternate proxy 사용
-- `--direct`: proxy를 우회하고 `KSKILL_KOSIS_API_KEY` 로 KOSIS 직접 호출
+- `--direct`: KOSIS 직접 호출만 사용 (중계 서버로 넘어가지 않음)
+- `--proxy`: 키가 있어도 중계 서버 사용
 
 서브커맨드별 입력:
 
@@ -108,11 +110,11 @@ python3 kosis-stats/scripts/run_kosis_stats.py --help
 
 그 reference는 자주 쓰는 지표 묶음, 추천 검색어, 대표 KOSIS table id 후보, 보고서 문장화 기준을 담고 있다. 프리셋으로 후보를 좁힌 뒤 이 스킬의 `search -> meta -> data` 흐름을 적용한다.
 
-### 1. Ensure proxy access is available
+### 1. Check the route
 
-일반 `search`/`meta`/`data` 는 기본 hosted `k-skill-proxy`를 사용하므로 사용자 KOSIS 키가 필요 없다. self-host를 쓰면 `KSKILL_PROXY_BASE_URL`을 설정한다.
+옵션 없이 실행하면 된다. 키가 있으면 KOSIS로 직접, 없으면 중계 서버로 조회한다.
 
-`bigdata` 또는 `--direct`가 필요할 때만 `KSKILL_KOSIS_API_KEY` 를 credential resolution order에 따라 확보한다. 시크릿이 없다는 이유로 다른 통계 사이트나 비공식 경로를 찾지 않는다.
+키 없이 조회하다 중계 서버가 504나 시간 초과로 실패하면 같은 요청을 반복하지 말고, 무료 인증키 발급을 안내한 뒤 credential resolution order에 따라 `KSKILL_KOSIS_API_KEY`를 확보한다. 시크릿이 없다는 이유로 다른 통계 사이트나 비공식 경로를 찾지 않는다.
 
 ### 2. Search for candidate tables
 
@@ -172,7 +174,8 @@ python3 kosis-stats/scripts/run_kosis_stats.py bigdata \
 
 ## Failure modes
 
-- `KSKILL_KOSIS_API_KEY` 누락: `bigdata` 또는 `--direct` 호출에서만 발급 안내 메시지와 함께 종료(exit 1)
+- `KSKILL_KOSIS_API_KEY` 누락: `bigdata`·`--direct` 호출, 또는 `KSKILL_PROXY_BASE_URL=off`일 때 발급 안내 메시지와 함께 종료(exit 1)
+- 중계 서버 504·시간 초과: 키가 없으면 발급 안내를 출력하고 종료(exit 2). 키를 넣으면 직접 조회한다.
 - KOSIS 에러 코드 `10`/`11`: 인증키 누락/만료 → 키 점검. `bigdata` 에서 `11` 이 나오면 `userStatsId` 가 본인 KOSIS 계정에 등록된 것이 아닐 가능성이 크다.
 - 코드 `20`: 필수 분류 누락 → `meta --meta-type OBJ` (또는 비어 있으면 `ITM`) 으로 필요한 차원 수와 코드를 확인하고 `--obj-l 1=... --obj-l 2=...` 모두 지정 후 재시도
 - 코드 `21`: 잘못된 요청 변수 → `org_id`/`tbl_id`/기간 형식 재확인. tblId 의심 시 `search` 로 정확한 ID 다시 찾기
@@ -192,7 +195,7 @@ python3 kosis-stats/scripts/run_kosis_stats.py bigdata \
 ## Maintainer review notes
 
 메인테이너가 이 스킬을 검토하기 위해 KOSIS 인증키를 새로 발급받을 필요는 없다.
-일반 조회는 `k-skill-proxy`가 KOSIS 인증키를 서버 쪽에서 주입한다. `bigdata` 와 `--direct`만 개인 KOSIS 키가 필요하다.
+키가 없으면 일반 조회는 `k-skill-proxy`가 KOSIS 인증키를 서버 쪽에서 주입한다. `bigdata` 와 `--direct`는 개인 KOSIS 키가 필요하다.
 
 키 없이 가능한 검증:
 
@@ -209,5 +212,5 @@ python3 kosis-stats/scripts/run_kosis_stats.py bigdata \
 
 - 조회 전용 스킬이다.
 - 사용자별 통계자료(`userStatsId`) 등록, 데이터 수정, KOSIS 웹 자동화는 하지 않는다.
-- 일반 조회 인증키는 proxy 서버에서만 다룬다. direct/bigdata 인증키는 환경변수 또는 `~/.config/k-skill/secrets.env` 로만 다룬다.
+- 사용자 인증키는 중계 서버에 보내지 않는다. 인증키는 환경변수 또는 `~/.config/k-skill/secrets.env` 로만 다룬다.
 - 응답 JSON에 인증키가 echo 되지 않도록 helper는 `--dry-run` 시에도 키를 `<DRY-RUN>` 으로 대체한다.

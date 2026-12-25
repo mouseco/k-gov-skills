@@ -16,7 +16,16 @@
 
 ## 기본 경로
 
-기본은 `korean-law-mcp`입니다.
+기본은 PC에 설치한 `korean-law-mcp`로 법제처에 직접 조회하는 방법입니다. Node.js 20.19 이상과 무료 법제처 Open API 키가 필요합니다.
+
+1. [법제처 Open API](https://open.law.go.kr)에서 가입하고 키를 신청합니다.
+2. `npm install -g korean-law-mcp`로 설치합니다.
+3. 키를 `LAW_OC` 환경변수에 넣습니다.
+
+```powershell
+$env:LAW_OC = "your-api-key"
+korean-law search_law --query "관세법"
+```
 
 주요 조회:
 
@@ -28,11 +37,9 @@
 - `search_ordinance`: 자치법규 검색
 - `search_all`: 통합 검색
 
-법제처 Open API 키가 필요한 로컬 경로에서는 `LAW_OC` 또는 사용자가 제공한 API key를 사용합니다. 원격 MCP 또는 현재 OpenClaw 도구가 이미 연결된 경우 별도 키 없이 조회될 수 있습니다.
+## 예비 경로
 
-## fallback
-
-기본 경로가 동작하지 않을 때만 법망(`https://api.beopmang.org`)을 fallback으로 사용합니다.
+PC에 설치할 수 없을 때는 키 없이 쓰는 원격 MCP(`https://korean-law-mcp.fly.dev/mcp`)나 법망(`https://api.beopmang.org`)을 시도할 수 있습니다. 외부에서 운영하는 서버라 응답하지 않을 때가 있으므로 기본 경로로 삼지 않습니다.
 
 ## 사용 예시
 

@@ -43,7 +43,10 @@ def render_html(data):
 <title>회의록 - {esc(data.get('title'))}</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css" />
 <style>
-  @page {{ size: A4; margin: 13mm 15mm 12mm 15mm; }}
+  @page {{
+    size: A4; margin: 13mm 15mm 12mm 15mm;
+    @bottom-right {{ content: counter(page) " / " counter(pages); color:#777; font-family:"Malgun Gothic", sans-serif; font-size:8.8px; }}
+  }}
   * {{ box-sizing: border-box; }}
   html, body {{ margin:0; padding:0; background:#fff; color:#111; }}
   body {{ font-family:"Pretendard Variable", Pretendard, "Noto Sans KR", "Malgun Gothic", sans-serif; font-size:10.6px; line-height:1.38; letter-spacing:-0.01em; }}
@@ -62,7 +65,6 @@ def render_html(data):
   .agenda td:first-child, .actions td:first-child {{ text-align:center; font-weight:700; }}
   .plain-list {{ margin:0; padding-left:16px; }} .plain-list li {{ margin:1.2px 0; }}
   .small {{ font-size:10px; color:#333; }}
-  .page-footer {{ margin-top:6px; text-align:right; color:#999; font-size:8.8px; }}
   .speaker {{ font-weight:800; white-space:nowrap; }}
   .time {{ color:#555; font-size:9.1px; white-space:nowrap; text-align:center; }}
   .transcript {{ font-size:9.35px; line-height:1.28; }}
@@ -90,7 +92,6 @@ def render_html(data):
   <table class="actions"><colgroup><col style="width:8%"><col style="width:17%"><col style="width:43%"><col style="width:16%"><col style="width:16%"></colgroup><thead><tr><th>연번</th><th>담당</th><th>조치사항</th><th>기한</th><th>비고</th></tr></thead><tbody>{rows(data.get('actions', []), 'actions')}</tbody></table>
   <div class="section-title">5. 확인 필요사항</div>
   <table><tr><td><ol class="plain-list">{checks(data.get('checks', []))}</ol></td></tr></table>
-  <div class="page-footer">1 / 2</div>
 </section>
 <section class="page">
   <div class="doc-no">{esc(data.get('title'))} / 상세 발언록</div>
@@ -99,7 +100,6 @@ def render_html(data):
   <table class="transcript"><colgroup><col style="width:11%"><col style="width:15%"><col></colgroup><thead><tr><th>시간</th><th>발언자</th><th>발언 요지</th></tr></thead><tbody>{rows(data.get('transcript', []), 'transcript')}</tbody></table>
   <div class="section-title">발언자 식별 메모</div>
   <table><tr><td class="small">{esc(data.get('speaker_note'))}</td></tr></table>
-  <div class="page-footer">2 / 2</div>
 </section>
 </body>
 </html>"""

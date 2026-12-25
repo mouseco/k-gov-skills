@@ -1,6 +1,6 @@
 ---
 name: read-hwp
-description: Use kordoc for agent-native HWP/HWPX document parsing, JSON extraction, diffing, form-field extraction, and Markdown→HWPX reverse conversion (read/convert only — for binary editing use rhwp-edit).
+description: Use kordoc for agent-native HWP/HWPX document parsing, JSON extraction, diffing, form-field extraction, and Markdown→HWPX reverse conversion (read/convert only — not for editing HWP files).
 license: MIT
 metadata:
   category: documents
@@ -18,8 +18,8 @@ metadata:
 이 스킬의 기본 엔진은 **항상 `kordoc`** 이다. 문서 변환, 비교, 필드 추출, 역변환까지 같은 도구로 일관되게 처리한다.
 
 > **스킬 라우팅** — 이 `read-hwp` 스킬은 **조회/변환(read-only)** 전용이다.
-> HWP 바이너리 **편집**(본문 텍스트 삽입/삭제, 표 생성, 셀 수정, replace-all)은 [`rhwp-edit`](../rhwp-edit/SKILL.md) 스킬이,
-> 레이아웃 디버깅·IR 덤프·썸네일·배포용 문서 잠금 해제 같은 **고급 검사**는 [`rhwp-advanced`](../rhwp-advanced/SKILL.md) 스킬이 맡는다.
+> 양식을 바탕으로 HWPX 보고서를 **작성**하는 일은 [`hwpx-mouseco`](../hwpx-mouseco/SKILL.md) 스킬이 맡는다.
+> 기존 HWP 파일을 직접 고치는 일은 이 저장소의 범위 밖이다.
 
 ## When to use
 
@@ -35,15 +35,13 @@ metadata:
 - OCR이 필수인데 OCR provider 연결이 전혀 없는 이미지 기반 PDF만 있는 경우
 - `.docx`, `.xlsx`, `.pdf` 만 다루더라도 문서 파싱 자체가 아니라 편집기 GUI 자동화가 필요한 경우
 - 원본 프로그램의 실시간 UI 제어가 반드시 필요한 경우
-- **본문 텍스트 직접 삽입·삭제·치환 또는 표 구조 변경** — `rhwp-edit` 스킬의 `k-skill-rhwp` CLI 를 사용한다.
-- **페이지 SVG 렌더 디버깅·IR 덤프·ir-diff·썸네일 추출** — `rhwp-advanced` 스킬의 업스트림 `rhwp` CLI 를 사용한다.
+- 기존 HWP 파일의 본문·표를 직접 고치거나 화면 배치를 분석해야 하는 경우 (한컴오피스 또는 별도 편집 도구 사용)
 
 ## Prerequisites
 
-- Node.js 18+
+- Node.js 20+ (`node -v`로 확인)
 - 출력 경로 쓰기 권한
-- `kordoc`과 `pdfjs-dist`를 같은 전역/로컬 환경에 설치했거나, 둘 다 포함된 `npx --yes --package kordoc --package pdfjs-dist kordoc ...` 실행 환경
-- 현재 배포된 `kordoc` CLI는 시작 시 `pdfjs-dist`를 바로 로드하므로 PDF를 안 써도 함께 설치해야 한다
+- `kordoc` 설치 또는 `npx --yes --package kordoc kordoc ...` 실행 환경
 
 ## Inputs
 
@@ -81,20 +79,17 @@ CLI만으로 부족하면 Node API를 사용한다.
 
 ### 1. Prepare the CLI runtime
 
-일회성 변환이면 둘 다 포함한 `npx` 형태를 바로 쓴다.
+일회성 변환이면 `npx`로 바로 쓴다.
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc --help
+npx --yes --package kordoc kordoc --help
 ```
 
 반복 실행용 전역 설치가 필요하면:
 
 ```bash
-npm install -g kordoc pdfjs-dist
+npm install -g kordoc
 ```
-
-현재 배포된 `kordoc` CLI는 `pdfjs-dist`가 없으면 `kordoc --help` 단계부터 실패하므로
-깨끗한 환경에서는 두 패키지를 같이 설치한 뒤 실행한다.
 
 ### 2. Prepare a local project for Node API examples
 
@@ -104,33 +99,33 @@ npm install -g kordoc pdfjs-dist
 ```bash
 mkdir -p ./kordoc-local && cd ./kordoc-local
 npm init -y
-npm install kordoc pdfjs-dist
+npm install kordoc
 ```
 
-이미 `package.json`이 있는 작업 디렉터리라면 `npm install kordoc pdfjs-dist`만 추가로 실행하면 된다.
+이미 `package.json`이 있는 작업 디렉터리라면 `npm install kordoc`만 추가로 실행하면 된다.
 
 ### 3. Convert a document to Markdown
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc 보고서.hwp -o 보고서.md
+npx --yes --package kordoc kordoc 보고서.hwp -o 보고서.md
 ```
 
 여러 문서를 한 번에 처리하려면:
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc ./문서함/* -d ./변환결과
+npx --yes --package kordoc kordoc ./문서함/* -d ./변환결과
 ```
 
 특정 페이지 범위만 읽고 싶으면:
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc 보고서.hwp --pages 1-3
+npx --yes --package kordoc kordoc 보고서.hwp --pages 1-3
 ```
 
 ### 4. Extract structured JSON for AI/automation
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc 검토서.hwpx --format json > 검토서.json
+npx --yes --package kordoc kordoc 검토서.hwpx --format json > 검토서.json
 ```
 
 JSON 결과에서는 `success`, `markdown`, `blocks`, `metadata`를 우선 확인한다.
@@ -156,7 +151,7 @@ EOF
 자동 변환이 계속 들어오는 폴더면 CLI의 `watch` 명령을 쓴다.
 
 ```bash
-npx --yes --package kordoc --package pdfjs-dist kordoc watch ./문서함
+npx --yes --package kordoc kordoc watch ./문서함
 ```
 
 ### 6. Reverse-convert Markdown back to HWPX

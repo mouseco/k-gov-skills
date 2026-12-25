@@ -63,8 +63,8 @@ npx skills add mouseco/k-gov-skills --skill html-deck --skill transport-receipt-
 | HTML 발표자료 제작 | `html-deck` | 인터넷 없이 열리는 한 파일 HTML 발표자료(기관 발표·강의 덱·모션 장표·편집 모드)를 만들고 해상도별 화면을 검증 | 원고·자료 필요. Python·Playwright | [HTML 발표자료 제작 가이드](docs/features/html-deck.md) |
 | ALIO 기관별 공시 상세 확인 | `alio` | ALIO 기관별 공시에서 공공기관별 일반현황·임직원·임원·재무·주요사업 등 상세 공시를 확인해 근거 메모로 정리하고, 숫자 항목은 전체 기관 순위와 6년 추이로 비교 | 불필요 | [ALIO 기관별 공시 상세 확인 가이드](docs/features/alio.md) |
 | HWP/HWPX 문서 읽기·변환 | `read-hwp` | HWP/HWPX/HWPML 문서를 Markdown/JSON으로 변환해 ALIO 내부규정·공시 첨부문서를 읽고 조항을 확인 | 문서 파일 필요 | [HWP/HWPX 문서 읽기·변환 가이드](docs/features/read-hwp.md) |
-| 한국 법령 검색 | `korean-law-search` | 국가법령정보센터/법제처 API 계열과 korean-law-mcp로 법령·조문·판례·해석례·자치법규를 확인 | 필요 시 법제처 API key | [한국 법령 검색 가이드](docs/features/korean-law-search.md) |
-| KOSIS 공식 통계 조회 | `kosis-stats` | KOSIS Open API로 공식 통계표를 검색·조회하고 공공기관용 지표 프리셋으로 정책·사업 근거 수치를 정리 | proxy 또는 KOSIS API key | [KOSIS 공식 통계 조회 가이드](docs/features/kosis-stats.md) |
+| 한국 법령 검색 | `korean-law-search` | 국가법령정보센터/법제처 API 계열과 korean-law-mcp로 법령·조문·판례·해석례·자치법규를 확인 | 법제처 API key(무료) | [한국 법령 검색 가이드](docs/features/korean-law-search.md) |
+| KOSIS 공식 통계 조회 | `kosis-stats` | KOSIS Open API로 공식 통계표를 검색·조회하고 공공기관용 지표 프리셋으로 정책·사업 근거 수치를 정리 | KOSIS API key 권장(없으면 중계 서버) | [KOSIS 공식 통계 조회 가이드](docs/features/kosis-stats.md) |
 | 공공데이터포털 데이터셋 검색 | `public-data-finder` | 공공데이터포털 목록개방현황 API로 공공기관 개방 데이터셋과 오픈API 후보를 검색 | 공공데이터포털 API key | [공공데이터포털 데이터셋 검색 가이드](docs/features/public-data-finder.md) |
 | 나라장터 입찰공고 검색 | `g2b-bid-search` | 나라장터 입찰공고 API로 용역·물품·공사 공고와 예산·마감·첨부 URL을 정리 | 나라장터 API key | [나라장터 입찰공고 검색 가이드](docs/features/g2b-bid-search.md) |
 | 국회 의안·입법 변화 추적 | `national-assembly-tracker` | 열린국회정보 의안 API로 법률안 진행상태와 공식 확인 링크를 정리 | 열린국회정보 API key | [국회 의안·입법 변화 추적 가이드](docs/features/national-assembly-tracker.md) |

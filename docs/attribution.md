@@ -95,7 +95,7 @@
 - 공개 저장소용 feature 문서 추가
 - 공공기관·공무원 보고서에서 자주 찾는 인구, 고령화, 청년, 가구, 고용, 물가, 지역경제, 교육, 복지 지표 프리셋 추가
 - `references/public-sector-indicator-presets.md`를 추가해 KOSIS 조회 전 지표 후보를 빠르게 좁히도록 보강
-- KOSIS hosted proxy 실패 시 direct API key 사용 흐름을 문서에 명시
+- 인증키가 있으면 KOSIS 직접 조회를 먼저 하고, 연결 실패 때만 hosted proxy로 넘어가도록 조회 순서 변경
 
 ### 라이선스 주의
 

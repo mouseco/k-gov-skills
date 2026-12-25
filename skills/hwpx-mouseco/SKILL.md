@@ -101,6 +101,8 @@ metadata:
   검토된 slot map과 report JSON을 이용해 HWPX를 생성합니다.
 - `scripts/create_hwpx_report.py`  
   프로파일 기반 보고서 생성과 HWPX 검증을 수행합니다.
+- `scripts/check_pages.ps1`  
+  한컴오피스로 열어 실제 쪽수가 기준을 넘는지 확인합니다.
 
 ---
 
@@ -130,6 +132,14 @@ python scripts/create_hwpx_report.py --input examples\public_ai_adoption_report.
 python scripts/create_hwpx_report.py --validate-only output\report.hwpx
 ```
 
+실제 쪽수 확인 (Windows와 한컴오피스 필요):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\check_pages.ps1 -Path output\report.hwpx -MaxPages 1
+```
+
+`status=over`면 글을 줄여 다시 만듭니다. `status=unchecked`면 쪽수를 확인하지 못한 것이므로 한 쪽이라고 말하지 않습니다.
+
 ---
 
 ## 완료 기준
@@ -140,6 +150,7 @@ python scripts/create_hwpx_report.py --validate-only output\report.hwpx
 - 요청한 제목, 작성정보, 본문, 표, 참고 문단이 반영됨
 - 기존 스타일과 표 구조가 유지됨
 - HWPX 내부 XML 검증을 통과함
+- 원페이퍼는 한컴에서 실제 1쪽임을 확인함
 - 한글 깨짐이 없음
 - 남은 `**` 마크다운 표시가 없음
 - 건너뛴 검증이나 남은 레이아웃 위험이 있으면 사용자에게 명확히 보고함

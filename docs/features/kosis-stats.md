@@ -43,14 +43,16 @@
 ## 실행 예시
 
 ```powershell
-python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py search --query "주민등록인구" --direct --text
-python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py meta --table-id DT_1YL20651E --meta-type ITM --direct --text
-python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py data --table-id DT_1YL20651E --prd-se M --start 202604 --end 202604 --itm-id ALL --obj-l 1=ALL --direct --text
+python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py search --query "주민등록인구" --text
+python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py meta --table-id DT_1YL20651E --meta-type ITM --text
+python -X utf8 skills\kosis-stats\scripts\run_kosis_stats.py data --table-id DT_1YL20651E --prd-se M --start 202604 --end 202604 --itm-id ALL --obj-l 1=ALL --text
 ```
 
 ## 인증키
 
-기본 원본 스킬은 hosted proxy를 사용할 수 있게 설계되어 있지만, 환경에 따라 proxy가 실패할 수 있습니다. 이 경우 KOSIS Open API 인증키를 발급받아 `KSKILL_KOSIS_API_KEY` 환경변수로 넣고 `--direct`를 사용합니다.
+무료 KOSIS Open API 인증키를 받아 `KSKILL_KOSIS_API_KEY` 환경변수에 넣는 것을 권장합니다. 키가 있으면 KOSIS에 바로 조회하고, 연결이 안 될 때만 공개 중계 서버로 한 번 더 시도합니다.
+
+키가 없어도 중계 서버로 조회할 수 있지만, 외부 서버라 응답하지 않을 때가 있습니다. 키는 중계 서버로 보내지 않습니다.
 
 인증키 발급 경로:
 

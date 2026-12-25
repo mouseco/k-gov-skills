@@ -12,18 +12,18 @@
 
 ## 기본 도구
 
-이 스킬의 기본 엔진은 `kordoc`입니다.
+이 스킬의 기본 엔진은 `kordoc`이며 Node.js 20 이상이 필요합니다.
 
 일회성 변환 예시:
 
 ```powershell
-npx --yes --package kordoc --package pdfjs-dist kordoc "문서.hwp" -o "문서.md"
+npx --yes --package kordoc kordoc "문서.hwp" -o "문서.md"
 ```
 
 JSON 추출 예시:
 
 ```powershell
-npx --yes --package kordoc --package pdfjs-dist kordoc "문서.hwpx" --format json > "문서.json"
+npx --yes --package kordoc kordoc "문서.hwpx" --format json > "문서.json"
 ```
 
 ## ALIO 내부규정과 함께 쓸 때

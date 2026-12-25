@@ -33,6 +33,8 @@ BIGDATA_URL = "https://kosis.kr/openapi/statisticsBigData.do"
 PROXY_BASE_URL_ENV_VAR = "KSKILL_PROXY_BASE_URL"
 DEFAULT_PROXY_BASE_URL = "https://k-skill-proxy.nomadamas.org"
 
+PROXY_OFF_VALUES = {"off", "false", "0", "disable", "disabled", "none"}
+
 DEFAULT_TIMEOUT = 30
 PRD_SE_VALUES = {"M", "Q", "S", "Y", "F", "IR"}
 # `xls` is intentionally omitted: KOSIS returns it as a binary Excel payload,
@@ -61,8 +63,11 @@ class KosisConfig:
 
 
 class KosisError(RuntimeError):
-    def __init__(self, code: str | None, message: str) -> None:
+    def __init__(self, code: str | None, message: str, *, transient: bool = False) -> None:
         self.code = code or ""
+        # True only when the route itself failed (network, timeout, HTTP 5xx),
+        # so trying the other route can help. KOSIS result errors are never transient.
+        self.transient = transient
         super().__init__(message)
 
 
@@ -113,10 +118,16 @@ def _add_common_flags(parser: argparse.ArgumentParser) -> None:
             f"(default {DEFAULT_PROXY_BASE_URL}; override with {PROXY_BASE_URL_ENV_VAR})."
         ),
     )
-    parser.add_argument(
+    route = parser.add_mutually_exclusive_group()
+    route.add_argument(
         "--direct",
         action="store_true",
-        help="Call KOSIS directly with KSKILL_KOSIS_API_KEY instead of k-skill-proxy.",
+        help="Call KOSIS directly with KSKILL_KOSIS_API_KEY only (no proxy fallback).",
+    )
+    route.add_argument(
+        "--proxy",
+        action="store_true",
+        help="Use k-skill-proxy even when KSKILL_KOSIS_API_KEY is available.",
     )
     output = parser.add_mutually_exclusive_group()
     output.add_argument("--json", action="store_true", help="Print JSON output.")
@@ -226,21 +237,31 @@ def load_secrets_env(path: Path) -> dict[str, str]:
     return secrets
 
 
+def find_api_key(
+    *,
+    env: dict[str, str] | None = None,
+    secrets_path: Path | None = None,
+) -> str | None:
+    env_map = env if env is not None else os.environ
+    candidate = secrets_path or Path("~/.config/k-skill/secrets.env").expanduser()
+    for value in (
+        env_map.get("KSKILL_KOSIS_API_KEY"),
+        load_secrets_env(candidate).get("KSKILL_KOSIS_API_KEY"),
+    ):
+        key = (value or "").strip()
+        if key and key != "replace-me":
+            return key
+    return None
+
+
 def resolve_api_key(
     *,
     env: dict[str, str] | None = None,
     secrets_path: Path | None = None,
 ) -> str:
-    env_map = env if env is not None else os.environ
-    direct = env_map.get("KSKILL_KOSIS_API_KEY")
-    if direct:
-        return direct.strip()
-
-    candidate = secrets_path or Path("~/.config/k-skill/secrets.env").expanduser()
-    secrets = load_secrets_env(candidate)
-    fallback = secrets.get("KSKILL_KOSIS_API_KEY")
-    if fallback:
-        return fallback.strip()
+    key = find_api_key(env=env, secrets_path=secrets_path)
+    if key:
+        return key
 
     raise SystemExit(
         "missing required environment variable: KSKILL_KOSIS_API_KEY\n"
@@ -255,7 +276,7 @@ def resolve_proxy_base_url(
 ) -> str:
     env_map = env if env is not None else os.environ
     candidate = (explicit_base_url or env_map.get(PROXY_BASE_URL_ENV_VAR) or "").strip()
-    if candidate.casefold() in {"off", "false", "0", "disable", "disabled", "none"}:
+    if candidate.casefold() in PROXY_OFF_VALUES:
         raise SystemExit(f"{PROXY_BASE_URL_ENV_VAR} is disabled; pass --direct to use KSKILL_KOSIS_API_KEY.")
     if candidate and candidate != "replace-me":
         return candidate.rstrip("/")
@@ -346,9 +367,13 @@ def fetch_text(url: str, timeout: int) -> str:
             return response.read().decode(charset, errors="replace")
     except urllib.error.HTTPError as exc:
         body = exc.read().decode("utf-8", errors="replace")
-        raise KosisError(str(exc.code), f"HTTP {exc.code}: {body[:200]}") from exc
+        raise KosisError(
+            str(exc.code), f"HTTP {exc.code}: {body[:200]}", transient=exc.code >= 500
+        ) from exc
     except urllib.error.URLError as exc:
-        raise KosisError(None, f"network error: {exc.reason}") from exc
+        raise KosisError(None, f"network error: {exc.reason}", transient=True) from exc
+    except (TimeoutError, ConnectionError) as exc:
+        raise KosisError(None, f"network error: {exc or 'timed out'}", transient=True) from exc
 
 
 def fix_unquoted_keys(text: str) -> str:
@@ -519,8 +544,23 @@ def cite_endpoint(command: str) -> str:
     }[command]
 
 
-def should_use_proxy(args: argparse.Namespace) -> bool:
-    return args.command in {"search", "meta", "data"} and not args.direct
+def plan_routes(args: argparse.Namespace, api_key: str | None) -> list[str]:
+    """Return the routes to try, in order.
+
+    A personal key goes straight to KOSIS; the shared proxy is the backup.
+    Choosing a proxy explicitly (flag or environment) keeps that choice.
+    """
+    if args.command == "bigdata" or args.direct:
+        return ["direct"]
+    configured = (os.environ.get(PROXY_BASE_URL_ENV_VAR) or "").strip().casefold()
+    proxy_off = configured in PROXY_OFF_VALUES
+    if args.proxy or args.proxy_base_url or (
+        configured and configured != "replace-me" and not proxy_off
+    ):
+        return ["proxy"]
+    if proxy_off:
+        return ["direct"]
+    return ["direct", "proxy"] if api_key else ["proxy"]
 
 
 def proxy_endpoint(command: str, base_url: str) -> str:
@@ -539,12 +579,14 @@ def params_without_api_key(params: dict[str, str]) -> dict[str, str]:
 def run(args: argparse.Namespace) -> int:
     use_json = args.json or not args.text
 
-    use_proxy = should_use_proxy(args)
+    found_key = find_api_key()
+    routes = plan_routes(args, found_key)
+    use_proxy = routes[0] == "proxy"
 
     if use_proxy or args.dry_run:
         api_key = "<PROXY>" if use_proxy else "<DRY-RUN>"
     else:
-        api_key = resolve_api_key()
+        api_key = found_key or resolve_api_key()
 
     builder = {
         "search": build_search_params,
@@ -585,9 +627,23 @@ def run(args: argparse.Namespace) -> int:
 
     format_hint = params.get("format", "json")
     try:
-        payload = call_kosis(url, args.timeout, format_hint=format_hint)
+        try:
+            payload = call_kosis(url, args.timeout, format_hint=format_hint)
+        except KosisError as exc:
+            if not (exc.transient and routes[1:] == ["proxy"]):
+                raise
+            sys.stderr.write(f"KOSIS 직접 조회 실패({exc}). 중계 서버로 다시 시도합니다.\n")
+            use_proxy = True
+            call_base = proxy_endpoint(args.command, resolve_proxy_base_url())
+            url = build_url(call_base, params_without_api_key(params))
+            payload = call_kosis(url, args.timeout, format_hint=format_hint)
     except KosisError as exc:
         sys.stderr.write(f"{exc}\n")
+        if use_proxy and exc.transient and not found_key:
+            sys.stderr.write(
+                "중계 서버가 응답하지 않습니다. https://kosis.kr/openapi/ 에서 무료 인증키를 받아 "
+                "KSKILL_KOSIS_API_KEY 에 넣으면 KOSIS로 직접 조회합니다.\n"
+            )
         return 2
 
     if use_json:

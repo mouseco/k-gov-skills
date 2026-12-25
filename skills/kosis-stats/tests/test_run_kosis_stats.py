@@ -4,7 +4,7 @@ import json
 import os
 import sys
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest import mock
 
@@ -340,9 +340,61 @@ class RenderTextTest(unittest.TestCase):
         self.assertIn("%", text)
 
 
+class RouteTest(unittest.TestCase):
+    """Which route is used, and when the backup route is tried."""
+
+    def routes(self, *extra, key="KEY", proxy_env=""):
+        args = helper.parse_args(["search", "--query", "인구", *extra])
+        with mock.patch.dict(os.environ, {"KSKILL_PROXY_BASE_URL": proxy_env}):
+            return helper.plan_routes(args, key)
+
+    def test_route_order(self):
+        self.assertEqual(self.routes(), ["direct", "proxy"])
+        self.assertEqual(self.routes(key=None), ["proxy"])
+        self.assertEqual(self.routes("--direct"), ["direct"])
+        self.assertEqual(self.routes("--proxy"), ["proxy"])
+        self.assertEqual(self.routes(proxy_env="https://proxy.example"), ["proxy"])
+        self.assertEqual(self.routes(proxy_env="off", key=None), ["direct"])
+
+    def call(self, replies, key="SECRETKEY"):
+        args = helper.parse_args(["search", "--query", "인구", "--text"])
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.dict(os.environ, {"KSKILL_PROXY_BASE_URL": ""}), \
+             mock.patch.object(helper, "find_api_key", return_value=key), \
+             mock.patch.object(helper, "fetch_text", side_effect=replies) as fetch, \
+             redirect_stdout(out), redirect_stderr(err):
+            rc = helper.run(args)
+        return rc, [c.args[0] for c in fetch.call_args_list], out.getvalue(), err.getvalue()
+
+    def test_network_failure_falls_back_to_proxy_without_key(self):
+        down = helper.KosisError("504", "HTTP 504", transient=True)
+        rc, urls, out, err = self.call([down, read_fixture("search_response.json")])
+        self.assertEqual(rc, 0)
+        self.assertTrue(urls[0].startswith("https://kosis.kr/"))
+        self.assertIn("/v1/kosis/search", urls[1])
+        self.assertNotIn("SECRETKEY", urls[1] + out + err)
+        self.assertIn("via: ", out)
+
+    def test_kosis_answer_error_does_not_fall_back(self):
+        rc, urls, _, err = self.call([json.dumps({"err": "11", "errMsg": "만료"})])
+        self.assertEqual((rc, len(urls)), (2, 1))
+        self.assertIn("KOSIS error 11", err)
+
+    def test_proxy_failure_without_key_explains_key(self):
+        rc, _, _, err = self.call([helper.KosisError("504", "HTTP 504", transient=True)], key=None)
+        self.assertEqual(rc, 2)
+        self.assertIn("KSKILL_KOSIS_API_KEY", err)
+
+    def test_read_timeout_is_transient(self):
+        with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("timed out")):
+            with self.assertRaises(helper.KosisError) as ctx:
+                helper.fetch_text("https://kosis.kr/", 1)
+        self.assertTrue(ctx.exception.transient)
+
+
 class DryRunTest(unittest.TestCase):
     def test_dry_run_redacts_api_key_and_does_not_call_network(self):
-        args = helper.parse_args(["search", "--query", "인구", "--dry-run", "--json"])
+        args = helper.parse_args(["search", "--query", "인구", "--dry-run", "--proxy", "--json"])
         with mock.patch.object(helper, "fetch_text") as fetch_mock:
             buf = io.StringIO()
             with redirect_stdout(buf):
@@ -371,7 +423,7 @@ class DryRunTest(unittest.TestCase):
 
 class RunIntegrationTest(unittest.TestCase):
     def test_run_search_text_renders_fixture_payload(self):
-        args = helper.parse_args(["search", "--query", "1인 가구", "--text"])
+        args = helper.parse_args(["search", "--query", "1인 가구", "--proxy", "--text"])
         with mock.patch.object(helper, "fetch_text", return_value=read_fixture("search_response.json")) as fetch_mock:
             buf = io.StringIO()
             with redirect_stdout(buf):
@@ -387,7 +439,7 @@ class RunIntegrationTest(unittest.TestCase):
         args = helper.parse_args(["data", "--table-id", "DT_X",
                                   "--prd-se", "Y", "--start", "2020", "--end", "2024", "--json"])
         body = json.dumps({"err": "31", "errMsg": "조회결과 초과"})
-        with mock.patch.object(helper, "resolve_api_key", return_value="KEY"), \
+        with mock.patch.object(helper, "find_api_key", return_value="KEY"), \
              mock.patch.object(helper, "fetch_text", return_value=body):
             rc = helper.run(args)
         self.assertEqual(rc, 2)

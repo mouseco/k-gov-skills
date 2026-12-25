@@ -145,6 +145,7 @@ def search(args: argparse.Namespace) -> dict[str, Any]:
         "page": payload.get("page"),
         "per_page": payload.get("perPage"),
         "current_count": payload.get("currentCount"),
+        "match_count": payload.get("matchCount"),
         "total_count": payload.get("totalCount"),
         "results": rows,
         "source_url": redact_url(url, key),
@@ -162,9 +163,11 @@ def as_text(result: dict[str, Any]) -> str:
         return f"최신 endpoint: {ep['label']}\npath: {ep['path']}\nsource: {ep['source']}"
 
     ep = result["endpoint"]
+    matched = result.get("match_count")
+    found = f"{matched:,}건" if isinstance(matched, int) else "건수 확인 안 됨"
     lines = [
         f"기준 데이터: {ep['label']} ({ep['source']})",
-        f"검색 결과: {result.get('current_count')}건 표시 / 전체 {result.get('total_count')}건",
+        f"검색 결과: {found} 중 {len(result['results'])}건 표시",
     ]
     for idx, row in enumerate(result["results"], start=1):
         desc = " ".join(str(row.get("description") or "").split())
