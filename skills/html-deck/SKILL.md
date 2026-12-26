@@ -92,7 +92,7 @@ PPT 대신 브라우저에서 바로 열리는 **한 파일 HTML 발표자료**�
 4. 편집 저장 왕복: 문구를 바꿔 저장한 HTML을 네트워크 차단 상태로 다시 연다. 시험 문구는 최종본에 남기지 않는다.
 5. 검사하지 못한 항목은 "검증됨"이라고 쓰지 않는다.
 
-필요 도구: Python 3.10+, `playwright`(Chromium), 선택 `fontTools`(글꼴 서브셋), `ffmpeg`(영상 녹화).
+필요 도구: Python 3.10+, `playwright`(Chromium이 없으면 설치된 Chrome·Edge 사용), 선택 `fontTools`(글꼴 서브셋), `ffmpeg`(영상 녹화).
 
 ## 6. 전달
 

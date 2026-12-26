@@ -53,9 +53,10 @@ def main():
     span = a.loop or a.sec
     os.makedirs(a.out, exist_ok=True)
     from playwright.sync_api import sync_playwright
+    from browser import launch
     errs, rows, fail = [], [], False
     with sync_playwright() as p:
-        b = p.chromium.launch(args=["--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
+        b = launch(p, args=["--use-angle=swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"])
         pg = b.new_page(viewport={"width": w, "height": h}, device_scale_factor=1)
         pg.on("pageerror", lambda e: errs.append(str(e)))
         def on_console(m):

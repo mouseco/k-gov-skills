@@ -21,6 +21,7 @@ def main():
     ap.add_argument("--viewports", default="1600x900")
     a = ap.parse_args()
     from playwright.sync_api import sync_playwright
+    from browser import launch
     os.makedirs(a.out, exist_ok=True)
     import re, pathlib
     deck = a.deck
@@ -31,7 +32,7 @@ def main():
     report = {"deck": a.deck, "viewports": {}}
     shots = []
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = launch(p)
         for vi, vp in enumerate(a.viewports.split(",")):
             w, h = map(int, vp.lower().split("x"))
             ctx = b.new_context(viewport={"width": w, "height": h}, offline=a.offline, device_scale_factor=1)

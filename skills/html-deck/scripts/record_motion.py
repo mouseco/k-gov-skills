@@ -47,11 +47,12 @@ def main():
     w, h = map(int, a.size.lower().split("x"))
     ff = ffmpeg_bin()
     from playwright.sync_api import sync_playwright
+    from browser import launch
     tmp = tempfile.mkdtemp(prefix="motion_")
     raw = None
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch(args=["--use-gl=angle", "--enable-webgl", "--ignore-gpu-blocklist"])
+            b = launch(p, args=["--use-gl=angle", "--enable-webgl", "--ignore-gpu-blocklist"])
             ctx = b.new_context(viewport={"width": w, "height": h}, device_scale_factor=1)
             pg = ctx.new_page()
             pg.goto(to_url(a.html)); pg.wait_for_timeout(1200)
