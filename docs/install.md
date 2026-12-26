@@ -113,3 +113,13 @@ python -X utf8 scripts\validate_skills.py
 python -X utf8 -m unittest discover -s tests -p "test_*.py"
 python -X utf8 -m unittest discover -s skills\kosis-stats\tests -p "test_*.py"
 ```
+
+### 외부 서비스 점검
+
+위 검사는 모의 응답을 쓰므로 외부 서비스가 멈추거나 바뀐 것은 알 수 없습니다. 실제 조회는 다음 명령으로 확인합니다.
+
+```powershell
+python -X utf8 scripts\check_live.py
+```
+
+나라장터, 공공데이터포털, KOSIS, 국회 의안, 알리오, 법령 조회와 Node.js 버전 안내를 확인합니다. 조회만 하며, 인증키가 없는 항목은 건너뜁니다. 실패가 있으면 종료 코드가 1입니다.

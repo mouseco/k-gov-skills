@@ -149,6 +149,7 @@ docs/
   features/                  스킬별 사용자·유지보수 문서
 scripts/
   validate_skills.py         메타데이터·문서·JSON·Python·HWPX 검증
+  check_live.py              외부 서비스를 실제로 조회해 확인
 skills/
   official-report-skillset/  공공기관 보고서 작성 규칙
   deep-research-pro/         발견 기반 탐구·근거 검증·대안 비교

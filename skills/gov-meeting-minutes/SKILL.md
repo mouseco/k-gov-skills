@@ -93,7 +93,7 @@ metadata:
 python -X utf8 skills\gov-meeting-minutes\scripts\render_minutes_pdf.py --input <minutes.json> --output <minutes.pdf> --html <minutes.html>
 ```
 
-입력 JSON 예시는 `examples/ai-demand-meeting-minutes.sample.json`을 참고한다.
+입력 JSON 예시는 `examples/library-evening-hours.sample.json`을 참고한다.
 
 ## 품질 점검
 

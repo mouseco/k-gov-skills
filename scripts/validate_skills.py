@@ -167,6 +167,9 @@ def validate_public_safety(errors):
                 if normalized.startswith("skills/national-assembly-tracker/") or normalized == "docs/features/national-assembly-tracker.md":
                     if pattern in {"api_key", "secret"}:
                         continue
+                # The live check names the environment variables it needs, never their values.
+                if normalized == "scripts/check_live.py" and pattern == "api_key":
+                    continue
                 if pattern == "token" and path.suffix.lower() in {".py", ".md"}:
                     continue
                 fail(errors, f"{path}: possible sensitive pattern {pattern!r}")

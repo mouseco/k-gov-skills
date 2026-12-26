@@ -65,7 +65,7 @@
 
 ```powershell
 python -X utf8 skills\gov-meeting-minutes\scripts\render_minutes_pdf.py `
-  --input skills\gov-meeting-minutes\examples\ai-demand-meeting-minutes.sample.json `
+  --input skills\gov-meeting-minutes\examples\library-evening-hours.sample.json `
   --output tmp\gov-meeting-minutes-sample.pdf `
   --html tmp\gov-meeting-minutes-sample.html
 ```
@@ -93,6 +93,6 @@ skills/gov-meeting-minutes/
   SKILL.md
   scripts/render_minutes_pdf.py
   references/minutes-writing-guide.md
-  examples/ai-demand-meeting-minutes.sample.json
+  examples/library-evening-hours.sample.json
 docs/features/gov-meeting-minutes.md
 ```

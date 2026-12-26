@@ -138,7 +138,7 @@ python scripts/build_card.py --output card.html --org 한국철도공사 --org �
 
 ## 한국장학재단 내부규정
 
-전체 목록은 [규정 인덱스](references/kosaf-index.md), 주요 조항은 [빠른 경로](references/kosaf-fast-paths.md), 계약 분야는 [계약 확인 기준](references/kosaf-contract-security-advance.md)을 참고한다. 인덱스는 조회 당시 스냅샷이다. `python3 scripts/kosaf_rule_lookup.py detail <seq>`로 현재 상세와 최신 첨부를 확인한다.
+전체 목록은 [규정 인덱스](references/kosaf-index.md), 주요 조항은 [빠른 경로](references/kosaf-fast-paths.md)를 참고한다. 인덱스는 조회 당시 스냅샷이다. `python3 scripts/kosaf_rule_lookup.py detail <seq>`로 현재 상세와 최신 첨부를 확인한다.
 
 ## 상세 기준
 
